@@ -47,6 +47,13 @@ interface LearningRecordDao {
     )
     suspend fun questionIdsSince(userId: Long, since: Long): List<Long>
 
+    /** 最近一段时间内已答对的题：新一组题避开，错题不受影响 */
+    @Query(
+        "SELECT DISTINCT question_id FROM learning_record " +
+            "WHERE user_id = :userId AND is_correct = 1 AND timestamp >= :since"
+    )
+    suspend fun correctQuestionIdsSince(userId: Long, since: Long): List<Long>
+
     /**
      * 按题目聚合作答证据，供「题目质量」看板使用：
      * 正确率过高 = 太简单，过低 = 太难或题干有误，平均耗时过短 = 疑似刷题。

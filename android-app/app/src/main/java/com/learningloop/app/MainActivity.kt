@@ -496,13 +496,15 @@ class LearningViewModel : ViewModel() {
                     // 今日 Loop：只练一个锚点、一个层级、最多 3 题
                     AnchorLoopEngine.plan(d, uid, stage, maxQuestions = 3)?.questions
                         ?: AdaptiveAssessmentEngine(
-                            d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao()
+                            d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao(),
+                            d.learningRecordDao()
                         ).generateAssessment(
                             subject = null, targetCount = 8, userId = uid, stage = stage
                         )
                 } else {
                     AdaptiveAssessmentEngine(
-                        d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao()
+                        d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao(),
+                        d.learningRecordDao()
                     ).generateAssessment(
                         subject = subject, targetCount = 8, userId = uid, stage = stage
                     )
@@ -594,7 +596,8 @@ class LearningViewModel : ViewModel() {
             )
 
             val engine = AdaptiveAssessmentEngine(
-                d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao()
+                d.questionDao(), d.knowledgeMasteryDao(), d.wrongAnswerDao(),
+                d.learningRecordDao()
             )
             val prevMastery = d.knowledgeMasteryDao().get(uid, question.knowledgePoint)?.mastery ?: 50
             val delta = when (judged.verdict) {
@@ -699,6 +702,8 @@ class LearningViewModel : ViewModel() {
         val d = dbInstance ?: return
         val code = question.anchorCode
         if (code.isEmpty()) return
+        // 秒答疑似猜对：只记录作答，不抬高掌握概率，避免末尾连点把状态刷成「已稳固」
+        if (signal == AnchorState.SIGNAL_FAST_SUSPECT) return
         val anchor = AnchorCatalog.byCode(code) ?: return
         val level = question.cognitiveLevel
 

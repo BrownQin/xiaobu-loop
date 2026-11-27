@@ -2,6 +2,7 @@ package com.learningloop.app.engine
 
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.dao.KnowledgeMasteryDao
+import com.learningloop.app.data.dao.LearningRecordDao
 import com.learningloop.app.data.dao.QuestionDao
 import com.learningloop.app.data.dao.WrongAnswerDao
 import com.learningloop.app.data.entity.KnowledgeMastery
@@ -26,10 +27,15 @@ import com.learningloop.app.data.entity.Question
 class AdaptiveAssessmentEngine(
     private val questionDao: QuestionDao,
     private val kmDao: KnowledgeMasteryDao,
-    private val wrongAnswerDao: WrongAnswerDao
+    private val wrongAnswerDao: WrongAnswerDao,
+    /** 用于避开刚刚答对的题；为 null 时退化为不做短时去重 */
+    private val recordDao: LearningRecordDao? = null
 ) {
     /** 测评题量上限 */
     private val maxQuestions = 10
+
+    /** 30 分钟内已答对的题不再进入新一组，错题重做不受影响 */
+    private val repeatGuardMs = 30 * 60 * 1000L
 
     /** 薄弱阈值：低于该值视为薄弱 */
     private val weakThreshold = 60
@@ -62,13 +68,21 @@ class AdaptiveAssessmentEngine(
         val activeWrongs = wrongAnswerDao.listActiveWrong(userId)
         val wrongQuestionIds = activeWrongs.map { it.questionId }.toSet()
 
+        // 刚刚答对的题不再出现，避免同一组题短时间内反复刷
+        val recentCorrectIds = recordDao?.let { dao ->
+            runCatching {
+                dao.correctQuestionIdsSince(userId, System.currentTimeMillis() - repeatGuardMs)
+            }.getOrDefault(emptyList())
+        }.orEmpty().toSet()
+
         val picked = ArrayList<Question>()
         val seenIds = HashSet<Long>()
 
-        // 2a. 先直接放入错题（最有针对性）——最多 3 题
+        // 2a. 先直接放入错题（最有针对性）——最多 3 题；未标注锚点的题不抽，否则无法更新掌握度
         wrongQuestionIds.take(3).forEach { qid ->
             questionDao.getById(qid)?.let { q ->
                 if (q.stage == stage && q.type == Question.TYPE_CHOICE &&
+                    q.anchorCode.isNotBlank() &&
                     (q.subject == subject || subject == null)
                 ) {
                     picked += q
@@ -87,12 +101,13 @@ class AdaptiveAssessmentEngine(
                 // 跨学科测评：不对学科做限制，避免查询条件为空导致抽不到题
                 questionDao.randomByKpStage(km.knowledgePoint, stage, take)
             }
-            qs.forEach { q ->
-                if (picked.size < targetCount && q.id !in seenIds) {
-                    picked += q
-                    seenIds += q.id
+            qs.filter { it.anchorCode.isNotBlank() && it.id !in recentCorrectIds }
+                .forEach { q ->
+                    if (picked.size < targetCount && q.id !in seenIds) {
+                        picked += q
+                        seenIds += q.id
+                    }
                 }
-            }
         }
 
         // 2c. 还不够，就从题库随机补齐（保持多样性）
@@ -100,19 +115,25 @@ class AdaptiveAssessmentEngine(
         // 否则会返回空列表，界面就会永久停在“题库准备中”。
         val remain = targetCount - picked.size
         if (remain > 0) {
-            val pool = (if (subject != null) {
+            val basePool = (if (subject != null) {
                 questionDao.listBySubjectAndStage(subject, stage)
             } else {
                 questionDao.listByStage(stage)
             }).filter { it.type == Question.TYPE_CHOICE }
-            pool.shuffled()
+            // 只抽已标注锚点的题；老库若一道都没标注，仍退回原题库避免无题可做
+            val anchoredPool = basePool.filter { it.anchorCode.isNotBlank() }
+            val pool = if (anchoredPool.isEmpty()) basePool else anchoredPool
+            val freshPool = pool.filter { it.id !in recentCorrectIds }
+            val fillPool = if (freshPool.isEmpty()) pool else freshPool
+
+            fillPool.shuffled()
                 .filter { it.id !in seenIds && it.difficulty in 2..4 }
                 .take(remain)
                 .forEach { picked += it; seenIds += it.id }
 
             // 2d. 二次兜底：中等难度题不够时，放开难度限制
             if (picked.size < targetCount) {
-                pool.shuffled()
+                fillPool.shuffled()
                     .filter { it.id !in seenIds }
                     .take(targetCount - picked.size)
                     .forEach { picked += it; seenIds += it.id }

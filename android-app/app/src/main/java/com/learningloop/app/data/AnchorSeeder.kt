@@ -24,7 +24,7 @@ object AnchorSeeder {
     ) {
         ensureAssetQuestions(context, db)
         ensureSeedQuestions(db)
-        annotateBuiltin(db)
+        annotateBuiltin(context, db)
         seedStates(db, userId, stage)
     }
 
@@ -61,11 +61,32 @@ object AnchorSeeder {
         if (missing.isNotEmpty()) db.questionDao().insertAll(missing)
     }
 
-    private suspend fun annotateBuiltin(db: AppDatabase) {
-        val pending = db.questionDao().listUnannotatedBuiltin()
+    /**
+     * 回填历史未标注题。
+     *
+     * 老版本按题干去重时可能留下「同题干但未标注」的副本，这些题被抽中时不更新掌握度。
+     * 优先用内容包里同题干的标注回填，匹配不到再按知识点做兜底映射。
+     */
+    private suspend fun annotateBuiltin(context: Context?, db: AppDatabase) {
+        val pending = db.questionDao().listUnannotated()
         if (pending.isEmpty()) return
 
+        val packByContent = context?.let { AssetQuestions.load(it) }
+            ?.filter { it.anchorCode.isNotBlank() }
+            ?.associateBy { normalizeContent(it.content) }
+            .orEmpty()
+
         val changed = pending.mapNotNull { q ->
+            val packed = packByContent[normalizeContent(q.content)]
+            if (packed != null) {
+                return@mapNotNull q.copy(
+                    anchorCode = packed.anchorCode,
+                    cognitiveLevel = packed.cognitiveLevel,
+                    variantType = packed.variantType
+                )
+            }
+            // 仅内置题沿用知识点兜底，避免把家长自建题硬塞进锚点
+            if (q.source != Question.SOURCE_BUILTIN) return@mapNotNull null
             val code = AnchorCatalog.legacyAnchorOf(q.knowledgePoint) ?: return@mapNotNull null
             val level = when {
                 q.type == Question.TYPE_WORD -> Question.LEVEL_APPLICATION
@@ -82,6 +103,14 @@ object AnchorSeeder {
 
         if (changed.isNotEmpty()) db.questionDao().insertAll(changed)
     }
+
+    /** 题干规范化：去掉空白并统一引号，避免排版差异导致同题匹配失败 */
+    private fun normalizeContent(raw: String): String =
+        raw.filterNot { it.isWhitespace() }
+            .replace('“', '"')
+            .replace('”', '"')
+            .replace('‘', '\'')
+            .replace('’', '\'')
 
     private suspend fun seedStates(db: AppDatabase, userId: Long, stage: String) {
         val existing = db.anchorStateDao().listByUser(userId)

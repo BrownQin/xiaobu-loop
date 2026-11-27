@@ -123,9 +123,9 @@ interface QuestionDao {
     )
     suspend fun listByAnchorStage(code: String, stage: String): List<Question>
 
-    /** 尚未标注锚点的内置题，用于老用户数据回填 */
-    @Query("SELECT * FROM question WHERE anchor_code = '' AND source = 'builtin'")
-    suspend fun listUnannotatedBuiltin(): List<Question>
+    /** 尚未标注锚点的题（含历史重复副本），用于老用户数据回填 */
+    @Query("SELECT * FROM question WHERE anchor_code = ''")
+    suspend fun listUnannotated(): List<Question>
 
     @Query("DELETE FROM question")
     suspend fun clearAll()

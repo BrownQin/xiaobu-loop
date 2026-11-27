@@ -15,6 +15,15 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.17.3",
+            date = "2026-11-28",
+            highlights = listOf(
+                "修复历史重复题不更新掌握度：同题干的旧副本自动补上锚点，抽题只取已标注的题",
+                "同一组题与连续几轮组卷会避开 30 分钟内刚答对的题，错题仍然可以重做",
+                "末尾快速连点的秒答题只记录作答，不再抬高掌握度，避免把状态刷成「已稳固」"
+            )
+        ),
+        VersionEntry(
             version = "0.17.2",
             date = "2026-11-17",
             highlights = listOf(
