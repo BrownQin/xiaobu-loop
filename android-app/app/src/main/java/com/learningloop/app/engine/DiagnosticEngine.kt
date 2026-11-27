@@ -72,10 +72,13 @@ object DiagnosticEngine {
             if (!added) break
         }
 
-        // 兜底：从本学段题库补齐，优先中等难度
+        // 兜底：从本学段题库补齐，优先中等难度；只取已标注锚点的题，保证作答能更新掌握度
         if (picked.size < count) {
             val pool = db.questionDao().listByStage(stage)
-                .filter { it.enabled && it.type == Question.TYPE_CHOICE && it.id !in used }
+                .filter {
+                    it.enabled && it.type == Question.TYPE_CHOICE &&
+                        it.anchorCode.isNotBlank() && it.id !in used
+                }
             pool.filter { it.difficulty in 2..4 }.shuffled()
                 .take(count - picked.size)
                 .forEach { picked += it; used += it.id }

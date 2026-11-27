@@ -3,7 +3,7 @@
 > 一个把 **Loop Engineering（闭环工程）** 落到产品端的端侧伴学引擎与 Android App。
 > 面向幼小衔接与小学低年级（约 4–8 岁），不题海、不按分数分层，让孩子在「精炼测评 → 诊断 → 精准改进 → 即时激励 → 再测评」的循环里按自己的节奏进步。
 
-- **当前版本**：v0.17.2（versionCode 20）
+- **当前版本**：v0.17.3（versionCode 21）
 - **平台**：Android 手机 / 平板（本地优先，无服务器依赖）
 - **适用人群**：幼小衔接 + 小学低年级（1–2 年级），不预设成绩起点
 - **内容范围**：当前覆盖语文、数学基础能力；题库的「领域 → 主题 → 锚点」结构可扩展到常识、科学素养、儿童心理成长等通识板块
@@ -11,7 +11,7 @@
 - **文档维护**：本目录即项目唯一事实来源，每次迭代更新 CHANGELOG
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
-- **最近发布 APK**（v0.17.1）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.17.1/app-release.apk) · [飞书文件](https://my.feishu.cn/file/L9zqbIXnLosFQyxVYeJcOR626Xb)
+- **最近发布 APK**（v0.17.3）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.17.3/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FMrFb1GR6oqjjpxBuFcczM4Q6if)
 
 ---
 
@@ -31,7 +31,7 @@
 
 **产品承诺**：不按分数设门槛；会做的题减负，不会的题才练；永远先保护积极性与自尊心。
 
-## 三、MVP 功能清单（v0.17.2）
+## 三、MVP 功能清单（v0.17.3）
 
 ### 孩子端
 - 12 题摸底测评：跨板块取样，摸清当前处于幼小衔接、一年级还是二年级水平
@@ -80,6 +80,7 @@
 
 | 版本 | 日期 | 主要变更 | 产物 |
 |---|---|---|---|
+| v0.17.3 | 2026-11-28 | 历史重复题自动回填锚点，抽题只取已标注题；避开 30 分钟内刚答对的题；秒答题不再抬高掌握概率 | `dist/LearningLoop-v0.17.3.apk` |
 | v0.17.2 | 2026-11-17 | 彻底移除文字输入题：填空题、应用题全部下线，只保留可点选的选择题 | `dist/LearningLoop-v0.17.2.apk` |
 | v0.17.1 | 2026-11-15 | 填空题全面下线：组卷、摸底、错题重做与题库导入均不再出现填空题；家长题库不再新建填空题 | `dist/LearningLoop-v0.17.1.apk` |
 | v0.17.0 | 2026-11-14 | 移除首屏隐私确认，统计开关并入隐私政策页；星星颗数与奖励图标改为点选；新增 GitHub / Gitee 反馈入口 | `dist/LearningLoop-v0.17.0.apk` |
