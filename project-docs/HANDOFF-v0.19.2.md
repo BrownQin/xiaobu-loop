@@ -1,12 +1,14 @@
-# 会话上下文交接 · v0.19.2（未构建/未发布）
+# 会话上下文交接 · v0.19.2（已发布）
 
 > 生成时间：2026-11-28
 > 用途：沙箱频繁重置，本文件用于在本地电脑继续开发与发布。
 > 仓库：https://github.com/BrownQin/xiaobu-loop
 > 当前分支：`trae/agent-8JamIe`
-> 当前提交：`87583bf`（含本文档；v0.19.2 代码提交为 `075ec58`，均已推送）
-> 已发布版本：`v0.19.1`（tag 在 `57701a5`）
-> 进行中版本：`v0.19.2` / versionCode 25（代码已改完，尚未编译、测试、打包、发布）
+> 当前提交：`b971a0b`（本地构建 + 发布文档；v0.19.2 代码提交为 `075ec58`，均已推送）
+> 已发布版本：`v0.19.2`（tag 在 `b971a0b`），前序 `v0.19.1`（`57701a5`）
+> 当前版本：`v0.19.2` / versionCode 25（已编译、单测 21/21、签名打包、GitHub Release 与飞书归档均完成）
+> APK SHA-256：`ec78081dd54b9db51f1381fa4d38d10a59062a07fab781fcc8a658b17eaeaefc`（1,908,592 B）
+> 本地环境：`D:\src\dsh_workshop\xiaobu-loop`；JDK 17 / Gradle 8.5 / SDK 34 见第八节补充
 
 ---
 
@@ -266,3 +268,39 @@ sha256sum android-app/app/build/outputs/apk/release/app-release.apk
 - **不要提交**：`local.properties`、`keystore.properties`、JKS、`build/`、`.gradle/`。
 - **飞书 block id 会变**：每次替换表格/列表后，用 `docs +fetch --detail with-ids` 重新确认。
 - **APK 分发**：继续上传飞书项目文件夹，并在 GitHub Release 同步一份。
+
+---
+
+## 九、本地构建环境（2026-11-28 已在 Windows 验证）
+
+沙箱重置后用这套路径即可直接构建，不再依赖沙箱：
+
+| 项 | 路径 / 做法 |
+|---|---|
+| 仓库 | `D:\src\dsh_workshop\xiaobu-loop`（分支 `trae/agent-8JamIe`） |
+| JDK | `D:\src\dsh_workshop\.tools\jdk-17.0.2` |
+| Gradle | `D:\src\dsh_workshop\.tools\gradle-8.5\bin\gradle.bat` |
+| Gradle 用户目录 | `GRADLE_USER_HOME=D:\src\dsh_workshop\.tools\gradle-home`（用默认 `C:\Users\<用户>\.gradle` 会报 `native-platform.dll` 加载失败） |
+| Android SDK | 本机 SDK 需 `platforms/android-34` + `build-tools/34.0.0`；`sdkmanager` 拉不到 manifest 时可直接下 `platform-34-ext7_r03.zip` 与 `build-tools_r34-windows.zip` 解压（build-tools 解出的 `android-14` 目录要改成 `34.0.0`） |
+| 临时目录 | `TEMP/TMP=D:\src\dsh_workshop\.tools\tmp`（默认 Temp 写入会被拒，KSP 会失败） |
+| Robolectric | 运行时包预置在 `D:\src\dsh_workshop\.tools\robolectric-home\.m2\repository\org\robolectric`；测试 JVM 的 `user.home` 用 init 脚本指向该目录，否则锁文件 `~/.robolectric-download-lock` 会被拒绝 |
+| init 脚本 | `D:\src\dsh_workshop\.tools\robolectric-init.gradle` |
+| 签名 | JKS 在 `android-app/signing/xiaobu-release.jks`；`android-app/keystore.properties` 里 `storeFile=signing/xiaobu-release.jks` |
+| 代理 | `android-app/gradle.properties` 里的沙箱代理已注释，本地构建不要打开 |
+
+构建命令（PowerShell）：
+
+```powershell
+$env:JAVA_HOME='D:\src\dsh_workshop\.tools\jdk-17.0.2'
+$env:GRADLE_USER_HOME='D:\src\dsh_workshop\.tools\gradle-home'
+$env:TEMP='D:\src\dsh_workshop\.tools\tmp'; $env:TMP=$env:TEMP
+$env:GRADLE_OPTS='-Djava.io.tmpdir=D:\src\dsh_workshop\.tools\tmp'
+& 'D:\src\dsh_workshop\.tools\gradle-8.5\bin\gradle.bat' `
+  -p 'D:\src\dsh_workshop\xiaobu-loop\android-app' `
+  :app:testDebugUnitTest :app:assembleRelease --no-daemon --console=plain `
+  --init-script 'D:\src\dsh_workshop\.tools\robolectric-init.gradle'
+```
+
+- 推送 GitHub 若握手失败（`Recv failure: Connection was reset`），在 git 配置加 `http.version=HTTP/1.1` 后重试即可。
+- 本机无 `gh`，GitHub Release 可用 REST API（`GH_TOKEN` + `uploads.github.com`）创建并上传资产。
+
