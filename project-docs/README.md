@@ -3,7 +3,7 @@
 > 一个把 **Loop Engineering（闭环工程）** 落到产品端的端侧伴学引擎与 Android App。
 > 面向幼小衔接与小学低年级（约 4–8 岁），不题海、不按分数分层，让孩子在「精炼测评 → 诊断 → 精准改进 → 即时激励 → 再测评」的循环里按自己的节奏进步。
 
-- **当前版本**：v0.19.0（versionCode 23）
+- **当前版本**：v0.19.1（versionCode 24）
 - **平台**：Android 手机 / 平板（本地优先，无服务器依赖）
 - **适用人群**：幼小衔接 + 小学低年级（1–2 年级），不预设成绩起点
 - **内容范围**：当前覆盖语文、数学基础能力；题库的「领域 → 主题 → 锚点」结构可扩展到常识、科学素养、儿童心理成长等通识板块
@@ -11,7 +11,7 @@
 - **文档维护**：源码与项目文档以 GitHub 仓库为唯一事实源；飞书只维护项目管理与版本发布记录
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
-- **最近发布 APK**（v0.19.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/Ro4Zbqekxojr7ExbvTncs9WL6zb)
+- **最近发布 APK**（v0.19.1）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.1/app-release.apk) · [飞书文件](https://my.feishu.cn/file/Ro4Zbqekxojr7ExbvTncs9WL6zb)
 
 ---
 
@@ -86,6 +86,7 @@
 
 | 版本 | 日期 | 主要变更 | 产物 |
 |---|---|---|---|
+| v0.19.1 | 2026-11-28 | 读题无声专项：先语言后音色、媒体音量检测、4 秒未播报提示、失败原因区分 | `dist/LearningLoop-v0.19.1.apk` |
 | v0.19.0 | 2026-11-28 | 可验证地基四件套：诊断补全（所选选项）、聚合验证回路、锚点密度热力表、引擎行为快照；修复部分机型读题无声 | `dist/LearningLoop-v0.19.0.apk` |
 | v0.18.0 | 2026-11-28 | 幼儿园 5 以内→10 以内分阶；自适应难度升降档；元角分 / 厘米米 / 时分秒补全；错题知识卡与配套知识库 v1 | `dist/LearningLoop-v0.18.0.apk` |
 | v0.17.3 | 2026-11-28 | 历史重复题自动回填锚点，抽题只取已标注题；避开 30 分钟内刚答对的题；秒答题不再抬高掌握概率 | `dist/LearningLoop-v0.17.3.apk` |
@@ -115,8 +116,9 @@
 
 ### 最近发布基线（2026-11-28）
 
-- v0.19.0 / versionCode 23 已发布：可验证地基四件套（诊断补全、聚合验证回路、锚点密度热力表、引擎行为快照）；修复部分机型「读题」无声；沿用既有 Release 签名，老用户可覆盖安装。
-- APK SHA-256：`e3fc2e513eeecc5eb086238d8e66fca92a3aac35f88e0be4f01916e9b43158b9`（1,903,060 B）。
+- v0.19.1 / versionCode 24 已发布：读题无声专项修复（先语言后音色、媒体音量检测、4 秒未播报提示）；沿用既有 Release 签名，可覆盖 0.19.0 安装。
+- APK SHA-256：`6662db1a850c5660a81c6825243eb084e442f31b57250fae54ca85ac4d04cde9`（1,904,996 B）。
+- v0.19.0 / versionCode 23：可验证地基四件套（诊断补全、聚合验证回路、锚点密度热力表、引擎行为快照）。
 - 单测 21/21 通过（新增聚合统计 2、验证开关 2、引擎快照 1，原有 16 项保持通过）。
 - 引擎快照验收：固定虚拟学生序列跑两遍完全一致，覆盖 memory → understanding → application 逐层稳固、第 2 轮冷却跳过 3 题、第 5 轮推进到 `math-add-carry`。
 - APK 同时归档到飞书 `dist/` 与项目文件夹和 GitHub Release；外部公开下载优先使用 GitHub，飞书访问范围取决于组织与分享权限。

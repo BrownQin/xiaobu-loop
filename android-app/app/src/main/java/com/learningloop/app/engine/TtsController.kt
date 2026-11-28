@@ -1,9 +1,11 @@
 package com.learningloop.app.engine
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.learningloop.app.data.VoiceSettings
 import java.util.Locale
@@ -11,14 +13,12 @@ import java.util.Locale
 /**
  * 系统 TTS 封装。
  *
- * 几个容易踩的坑，这里都做了规避：
- * 1) TextToSpeech 的初始化回调可能早于构造函数返回，此时成员 engine 还是 null，
- *    所以回调里只记状态，真正配置放到朗读前 / 回调后的主线程消息里；
- * 2) 部分引擎「设置音色」会把语速重置回默认，所以顺序必须是先音色、后语速；
- * 3) 音色选择优先「离线」中文音色，很多设备只有联网音色或根本没有中文语音，
- *    这时会通过 [onUnavailable] 通知界面去系统设置安装，而不是静默无声。
+ * 除了初始化时机、音色/语速顺序，还处理三类「点了没声音」：
+ * 1) 设备没有中文语音或引擎不可用；
+ * 2) 引擎存在但只有联网音色 / 数据缺失；
+ * 3) 已调用 speak，但 4 秒内没有真正开始播报。
  *
- * 每次朗读都重新从 SharedPreferences 读取语速与音色，避免任何缓存导致「调了没用」。
+ * 所有失败都会通过 [onIssue] 通知界面，给出明确原因和处理入口。
  */
 class TtsController(context: Context, private val settings: VoiceSettings) {
 
@@ -36,6 +36,12 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
         UNAVAILABLE
     }
 
+    enum class Issue {
+        ENGINE_UNAVAILABLE,
+        NO_CHINESE_VOICE,
+        SPEAK_FAILED
+    }
+
     private var engine: TextToSpeech? = null
     private var initialized = false
     private var state = State.INITIALIZING
@@ -45,7 +51,13 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
     private var pendingVoice: String? = null
     private var retryCount = 0
 
-    /** 设备缺少中文语音 / 引擎不可用时回调，界面据此提示家长去系统设置 */
+    private var currentUtterance: String? = null
+    private var utteranceStarted = false
+
+    /** 设备缺少中文语音 / 引擎不可用 / 播报没开始时的回调 */
+    var onIssue: ((Issue) -> Unit)? = null
+
+    /** 兼容旧调用：任何失败都会触发 */
     var onUnavailable: (() -> Unit)? = null
 
     init {
@@ -61,6 +73,22 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
                 flushPending()
             }
         }
+        engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                if (utteranceId == currentUtterance) utteranceStarted = true
+            }
+
+            override fun onDone(utteranceId: String?) {}
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                if (utteranceId == currentUtterance) report(Issue.SPEAK_FAILED)
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                if (utteranceId == currentUtterance) report(Issue.SPEAK_FAILED)
+            }
+        })
     }
 
     fun state(): State = state
@@ -99,19 +127,38 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
             )
             ?.firstOrNull()
 
-    /** 先音色、再语速、最后音调 */
-    private fun configure(e: TextToSpeech, voiceOverride: String?) {
+    /**
+     * 先语言、再音色、最后语速与音调。
+     *
+     * 有些引擎必须先把语言切到中文，再设音色；顺序反了会静默失败。
+     * 返回 false 表示这台设备当前配置不出中文播报。
+     */
+    private fun configure(e: TextToSpeech, voiceOverride: String?): Boolean {
+        val langResult = runCatching { e.setLanguage(Locale.SIMPLIFIED_CHINESE) }
+            .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+
         val wanted = voiceOverride ?: settings.voiceName
         val voices = runCatching { e.voices }.getOrNull()
         val target = wanted?.let { name -> voices?.firstOrNull { it.name == name } }
             ?: bestVoice(e)
-        if (target != null) {
-            runCatching { e.voice = target }
-        } else {
-            runCatching { e.language = Locale.SIMPLIFIED_CHINESE }
-        }
+        val voiceSet = target != null &&
+            runCatching { e.voice = target; true }.getOrDefault(false)
+
         runCatching { e.setSpeechRate(settings.rate) }
         runCatching { e.setPitch(1.0f) }
+        runCatching {
+            e.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                    .build()
+            )
+        }
+
+        val currentLang = runCatching { e.voice?.locale?.language ?: e.language?.language }
+            .getOrNull()
+        return voiceSet || langResult >= TextToSpeech.LANG_AVAILABLE ||
+            currentLang == Locale.CHINESE.language
     }
 
     fun speak(text: String): Boolean = speakWith(null, text)
@@ -119,7 +166,7 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
     /**
      * voiceOverride 为空时使用家长保存的音色。
      *
-     * @return true 表示已交给引擎（或已排队等待初始化）；false 表示设备无可用的中文语音。
+     * @return true 表示已交给引擎（或已排队等待初始化）；false 表示当前无法播报。
      */
     fun speakWith(voiceOverride: String?, text: String): Boolean {
         if (text.isBlank()) return false
@@ -129,18 +176,42 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
             scheduleRetry()
             return true
         }
-        if (state != State.READY) {
-            onUnavailable?.invoke()
+        if (state == State.UNAVAILABLE || state == State.NO_CHINESE_VOICE) {
+            report(
+                if (state == State.UNAVAILABLE) Issue.ENGINE_UNAVAILABLE
+                else Issue.NO_CHINESE_VOICE
+            )
             return false
         }
         val e = engine ?: return false
-        configure(e, voiceOverride)
-        val result = e.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reading")
-        if (result != TextToSpeech.SUCCESS) {
-            onUnavailable?.invoke()
+        if (!configure(e, voiceOverride)) {
+            state = State.NO_CHINESE_VOICE
+            report(Issue.NO_CHINESE_VOICE)
             return false
         }
+
+        val utterance = "reading-${System.currentTimeMillis()}"
+        currentUtterance = utterance
+        utteranceStarted = false
+        val result = e.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance)
+        if (result != TextToSpeech.SUCCESS) {
+            report(Issue.SPEAK_FAILED)
+            return false
+        }
+        // 已调用 speak 但迟迟没有开始播报：多半是引擎数据缺失或被系统静音
+        handler.postDelayed({
+            if (currentUtterance == utterance && !utteranceStarted) {
+                report(Issue.SPEAK_FAILED)
+            }
+        }, 4000)
         return true
+    }
+
+    private fun report(issue: Issue) {
+        handler.post {
+            onIssue?.invoke(issue)
+            onUnavailable?.invoke()
+        }
     }
 
     private fun scheduleRetry() {

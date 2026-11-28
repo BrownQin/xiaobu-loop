@@ -15,6 +15,16 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.19.1",
+            date = "2026-11-28",
+            highlights = listOf(
+                "读题无声专项修复：先切中文语言再设音色，避免引擎静默失败",
+                "点读题时检测媒体音量，音量为 0 直接提示并跳到声音设置",
+                "调用朗读后 4 秒未开始播报会给出「没有听到声音」提示，不再无反馈",
+                "TTS 失败原因区分为：引擎不可用、缺少中文语音、播报未开始"
+            )
+        ),
+        VersionEntry(
             version = "0.19.0",
             date = "2026-11-28",
             highlights = listOf(

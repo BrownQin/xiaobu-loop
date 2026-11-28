@@ -43,10 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.provider.Settings
 import com.learningloop.app.ScreenHeader
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.entity.Question
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.tts.rememberTtsController
 import kotlinx.coroutines.delay
@@ -83,9 +85,19 @@ fun QuizScreen(
     val tts = rememberTtsController()
     val context = LocalContext.current
     var ttsHint by remember { mutableStateOf(false) }
+    var ttsIssue by remember { mutableStateOf<TtsController.Issue?>(null) }
+    var volumeZero by remember { mutableStateOf(false) }
 
     LaunchedEffect(tts) {
-        tts.onUnavailable = { ttsHint = true }
+        tts.onIssue = { issue ->
+            ttsIssue = issue
+            ttsHint = true
+        }
+    }
+
+    fun mediaVolumeIsZero(): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
     }
 
     fun speakQuestion(q: Question) {
@@ -94,7 +106,13 @@ fun QuizScreen(
         } else ""
         val text = q.content + if (options.isNotBlank()) "。选项：$options" else ""
         ttsHint = false
-        if (!tts.speak(text)) ttsHint = true
+        ttsIssue = null
+        volumeZero = mediaVolumeIsZero()
+        if (volumeZero) {
+            ttsHint = true
+            return
+        }
+        tts.speak(text)
     }
 
     // 幼儿园学段进入新题自动朗读一遍
@@ -241,20 +259,34 @@ fun QuizScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val title = when {
+                        volumeZero -> "媒体音量为 0"
+                        ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
+                            ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
+                            "这台设备还没有可用的中文语音"
+                        else -> "没有听到声音？"
+                    }
+                    val body = when {
+                        volumeZero -> "请先用音量键把媒体音量调大，再点读题。"
+                        ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
+                            ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
+                            "请到系统设置的「文字转语音」里安装或启用中文语音包，再回来点读题。"
+                        else -> "请检查媒体音量，或在系统设置的「文字转语音」里确认引擎和中文语音包都可用。"
+                    }
+                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "这台设备还没有可用的中文语音",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "请到系统设置的「文字转语音」里安装或启用中文语音包，再回来点读题。",
+                        body,
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                     )
                     TextButton(
-                        onClick = { openTtsSettings(context) },
+                        onClick = {
+                            if (volumeZero) openSoundSettings(context) else openTtsSettings(context)
+                        },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                    ) { Text("去系统设置", fontSize = 13.sp) }
+                    ) {
+                        Text(if (volumeZero) "去调大音量" else "去系统设置", fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -346,6 +378,21 @@ private fun typeLabel(type: String): String = when (type) {
     Question.TYPE_CHOICE -> "选择题"
     Question.TYPE_WORD -> "应用题"
     else -> type
+}
+
+/** 打开系统声音设置，方便直接调大媒体音量 */
+private fun openSoundSettings(context: Context) {
+    runCatching {
+        context.startActivity(
+            Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }.onFailure {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 }
 
 /** 打开系统「文字转语音」设置；个别机型没有该入口时退回系统设置首页 */
