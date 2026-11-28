@@ -119,3 +119,15 @@ id,subject,knowledgePoint,difficulty,type,content,options,answer,explanation,tag
 ,math,数学-轻重与容量,3,fill,小杯能装 2 勺水，大杯能装 3 个小杯的水，大杯能装几勺水？,,6勺,2 勺加 2 勺再加 2 勺，一共 6 勺。,轻重、容量,kg-mass,APPLICATION,CONTEXT,1,KG
 ,math,数学-轻重与容量,3,choice,图中玩跷跷板，小猫这边高，小狗这边低，谁重？,A.小猫|B.小狗|C.一样重,B,低的那边重，小狗重。,轻重、容量,kg-mass,APPLICATION,DIAGRAM,1,KG
 ,math,数学-轻重与容量,4,choice,两个一样大的瓶子都装满水，倒进粗细不同的两个杯子里，水一样多吗？,A.一样多|B.粗杯多|C.细杯多,A,水还是那些水，多少没有变。,轻重、容量,kg-mass,APPLICATION,TEXT,1,KG
+,math,数学-5以内加减,1,choice,2 加 3 等于几？,A.4|B.5|C.6,B,2 和 3 合起来是 5。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,1,choice,5 减 1 等于几？,A.3|B.4|C.5,B,5 去掉 1 还剩 4。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,2,choice,1 加 4 等于几？,A.4|B.5|C.6,B,1 和 4 合起来是 5。,5以内、口算,kg-add-sub-5,MEMORY,TEXT,1,KG
+,math,数学-5以内加减,1,choice,4 减 2 等于几？,A.1|B.2|C.3,B,4 去掉 2 还剩 2。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,2,choice,盘子里有 3 个苹果，又放进 1 个，一共有几个？,A.3|B.4|C.5,B,3 和 1 合起来是 4。,5以内、看图,kg-add-sub-5,MEMORY,DIAGRAM,1,KG
+,math,数学-5以内加减,2,choice,下面哪个算式的得数是 4？,A.1+2|B.2+2|C.3+2,B,2 加 2 等于 4。,5以内、辨析,kg-add-sub-5,UNDERSTANDING,EXPRESSION,1,KG
+,math,数学-5以内加减,3,choice,小马虎算 3+1，得数写成了 3。他错在哪里？,A.把 1 漏掉了|B.把 3 当成了 4|C.他没有错,A,3 加 1 应该多 1，得数应是 4。,5以内、纠错,kg-add-sub-5,UNDERSTANDING,TEXT,1,KG
+,math,数学-5以内加减,3,choice,5 减 3 和 2 加 0，哪个得数大？,A.5-3|B.2+0|C.一样大,C,5 减 3 得 2，2 加 0 也得 2。,5以内、比较,kg-add-sub-5,UNDERSTANDING,EXPRESSION,1,KG
+,math,数学-5以内加减,3,choice,小明先吃掉 1 颗糖，又吃掉 2 颗糖，一共吃掉几颗？,A.1|B.2|C.3,C,1 加 2 等于 3。,5以内、情境,kg-add-sub-5,UNDERSTANDING,CONTEXT,1,KG
+,math,数学-5以内加减,3,choice,树上有 5 只小鸟，飞走了 2 只，还剩几只？,A.2|B.3|C.4,B,5 减 2 得 3。,5以内、应用题,kg-add-sub-5,APPLICATION,CONTEXT,1,KG
+,math,数学-5以内加减,3,choice,妈妈买了 2 个苹果和 3 个梨，一共有几个水果？,A.4|B.5|C.6,B,2 加 3 得 5。,5以内、应用题,kg-add-sub-5,APPLICATION,CONTEXT,1,KG
+,math,数学-5以内加减,2,choice,盒子里有 4 块积木，再放进 1 块，现在有几块？,A.3|B.4|C.5,C,4 加 1 得 5。,5以内、看图,kg-add-sub-5,APPLICATION,DIAGRAM,1,KG

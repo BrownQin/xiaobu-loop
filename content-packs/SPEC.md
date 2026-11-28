@@ -44,7 +44,30 @@ id,subject,knowledgePoint,difficulty,type,content,options,answer,explanation,tag
 - 幼儿园（KG）：kg- 开头
 - 二年级（PRIMARY_LOW）：math- / g2- / chinese- 开头
 
-具体可用编码见各任务说明。写完后自查：行数正确、每行列数都是 15、没有未转义的英文逗号出现在字段内部（题干里需要停顿用中文逗号 `，`）。
+具体可用编码见各任务说明与 `validate.py` 的 ANCHORS 表。v0.18 新增：
+
+- `kg-add-sub-5`：5 以内加减计算（KG，必须先于 10 以内）
+- `g2-time-second`：时分秒换算（PRIMARY_LOW，前置 `g2-time-clock`）
+
+写完后自查：行数正确、每行列数都是 15、没有未转义的英文逗号出现在字段内部（题干里需要停顿用中文逗号 `，`）。
+
+## 配套知识库
+
+题库只回答「考什么」，不会时「怎么讲」放在 `android-app/app/src/main/assets/knowledge_base.json`。
+新增或调整锚点时，请同步检查该锚点是否有知识卡，字段如下：
+
+```json
+{
+  "anchorCode": "kg-add-sub-5",
+  "title": "5 以内加减",
+  "concept": "一句话核心概念",
+  "steps": ["第一步", "第二步", "第三步"],
+  "pitfalls": ["最常见的错误"],
+  "parentTip": "家长在家怎么陪练"
+}
+```
+
+知识卡面向 4-7 岁孩子：句子短、可朗读、不出现公式堆砌；`steps` 控制在 2-3 步，`parentTip` 要能直接照着做。
 
 ## 交付
 

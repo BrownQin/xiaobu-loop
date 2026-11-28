@@ -15,6 +15,18 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.18.0",
+            date = "2026-11-28",
+            highlights = listOf(
+                "新增「5 以内加减」起步锚点：幼儿园先 5 以内，再 10 以内，前置没达标不会直接跳到 10 以内",
+                "自适应难度：连对 3 / 6 / 9 题逐档提升，最近 3 题有错就降回 1 档，首页会说明为什么升降档",
+                "小学补全元角分（含分）、厘米和米、时分秒换算，并修正年级归属与教学顺序",
+                "答错页新增知识卡：核心概念 + 三步辅导 + 易错点 + 家长提示，可一键朗读",
+                "题库增至 615 题（419 道选择题进入练习）：新增 5 以内加减 12 题、元角分 7 题、时分秒 12 题",
+                "新增题库配套知识库 knowledge_base.json（v1，覆盖 15 个核心锚点）"
+            )
+        ),
+        VersionEntry(
             version = "0.17.3",
             date = "2026-11-28",
             highlights = listOf(

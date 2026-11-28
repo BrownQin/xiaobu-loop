@@ -126,12 +126,20 @@ class AdaptiveAssessmentEngine(
             val freshPool = pool.filter { it.id !in recentCorrectIds }
             val fillPool = if (freshPool.isEmpty()) pool else freshPool
 
-            fillPool.shuffled()
-                .filter { it.id !in seenIds && it.difficulty in 2..4 }
+            // 端侧自适应：连对升档、答错降档，兜底题优先贴近当前目标难度
+            val evidence = recordDao?.let { dao ->
+                runCatching { dao.recentByUser(userId, 12) }.getOrNull()
+            }?.let { AdaptiveDifficulty.fromRecords(it) }
+            val target = evidence?.targetTier ?: AdaptiveDifficulty.DEFAULT_TIER
+
+            fillPool
+                .filter { it.id !in seenIds && kotlin.math.abs(it.difficulty - target) <= 1 }
+                .shuffled()
+                .sortedBy { kotlin.math.abs(it.difficulty - target) }
                 .take(remain)
                 .forEach { picked += it; seenIds += it.id }
 
-            // 2d. 二次兜底：中等难度题不够时，放开难度限制
+            // 2d. 二次兜底：贴近目标难度的题不够时，放开难度限制
             if (picked.size < targetCount) {
                 fillPool.shuffled()
                     .filter { it.id !in seenIds }

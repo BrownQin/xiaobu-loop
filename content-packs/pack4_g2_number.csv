@@ -69,3 +69,22 @@ id,subject,knowledgePoint,difficulty,type,content,options,answer,explanation,tag
 ,math,数学-元角分,3,word,一包薯片5元，一瓶饮料3元5角，买这两样一共要多少钱？,,8元5角,5元加3元是8元，再加5角是8元5角。,购物付款、元角,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
 ,math,数学-元角分,4,word,妈妈给小明20元买文具，买笔记本用了12元5角，还剩多少钱？,,7元5角,20元减12元是8元，再减5角是7元5角。,找零、退位思考,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
 ,math,数学-元角分,4,word,一个面包3元5角，用10元买两个，应找回多少钱？,,3元,两个面包7元，10元减7元等于3元。,购物找零、两步思考,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-元角分,1,choice,1 角等于多少分？,A.10分|B.100分|C.60分,A,1 角 = 10 分。,元角分、换算,g2-money,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-元角分,2,choice,1 元等于多少分？,A.10分|B.100分|C.1000分,B,1 元是 10 角，也是 100 分。,元角分、换算,g2-money,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-元角分,2,choice,50 分等于多少角？,A.5角|B.50角|C.500角,A,10 分是 1 角，50 分是 5 角。,元角分、换算,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,3,choice,3 角 5 分等于多少分？,A.35分|B.305分|C.8分,A,3 角是 30 分，再加 5 分是 35 分。,元角分、换算,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,4,choice,1 元 2 角 5 分等于多少分？,A.125分|B.1025分|C.75分,A,1 元是 100 分，2 角是 20 分，共 125 分。,元角分、易错,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,3,choice,一个本子 2 元 3 角，一块橡皮 5 角，一共多少钱？,A.2元8角|B.3元8角|C.2元3角,A,3 角加 5 角是 8 角，元不变。,元角分、应用题,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-元角分,4,choice,一支铅笔 8 角 5 分，付出 1 元，应找回多少？,A.1角5分|B.2角5分|C.15角,A,1 元是 100 分，减 85 分是 15 分。,元角分、找零,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,1,choice,1 分等于多少秒？,A.10秒|B.60秒|C.100秒,B,1 分 = 60 秒。,时分秒、换算,g2-time-second,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,1,choice,1 时等于多少分？,A.30分|B.60分|C.100分,B,1 时 = 60 分。,时分秒、换算,g2-time-second,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,2,choice,2 分等于多少秒？,A.60秒|B.120秒|C.200秒,B,1 分是 60 秒，2 分是 120 秒。,时分秒、换算,g2-time-second,MEMORY,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,2,choice,180 秒等于多少分？,A.2分|B.3分|C.18分,B,60 秒是 1 分，180 秒是 3 分。,时分秒、换算,g2-time-second,MEMORY,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,1 分 30 秒一共多少秒？,A.90秒|B.130秒|C.30秒,A,1 分是 60 秒，再加 30 秒是 90 秒。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,下面哪个时间最长？,A.1 分|B.50 秒|C.1 分 10 秒,C,1 分是 60 秒，1 分 10 秒是 70 秒。,时分秒、比较,g2-time-second,UNDERSTANDING,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,2 分 15 秒等于多少秒？,A.135秒|B.215秒|C.75秒,A,2 分是 120 秒，再加 15 秒是 135 秒。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,300 秒是几分？,A.3 分|B.5 分|C.30 分,B,每 60 秒是 1 分，300 秒是 5 分。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,小明跑 50 米用了 12 秒，小红用了 15 秒，谁更快？,A.小明|B.小红|C.一样快,A,同样距离，用的时间少就更快。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,一节课 40 分钟，课间休息 10 分钟，一共多少分钟？,A.50 分|B.40 分|C.30 分,A,40 加 10 是 50 分钟。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,小华读书用了 2 分 30 秒，一共是多少秒？,A.150 秒|B.230 秒|C.90 秒,A,2 分是 120 秒，再加 30 秒是 150 秒。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,小刚拍了 1 分 20 秒，小强拍了 90 秒，谁拍的时间长？,A.小刚|B.小强|C.一样长,B,1 分 20 秒是 80 秒，90 秒更长。,时分秒、比较,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW

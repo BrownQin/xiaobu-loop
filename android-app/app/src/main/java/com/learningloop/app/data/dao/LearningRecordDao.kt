@@ -40,6 +40,24 @@ interface LearningRecordDao {
     )
     suspend fun recentDurations(userId: Long, level: String, limit: Int = 20): List<Long>
 
+    /** 最近 N 条全部作答记录，用于端侧自适应难度判断 */
+    @Query(
+        "SELECT * FROM learning_record WHERE user_id = :userId " +
+            "ORDER BY timestamp DESC LIMIT :limit"
+    )
+    suspend fun recentByUser(userId: Long, limit: Int = 12): List<LearningRecord>
+
+    /** 某个锚点最近 N 条作答记录，用于单点自适应升降档 */
+    @Query(
+        "SELECT * FROM learning_record WHERE user_id = :userId AND anchor_code = :anchorCode " +
+            "ORDER BY timestamp DESC LIMIT :limit"
+    )
+    suspend fun recentByAnchor(
+        userId: Long,
+        anchorCode: String,
+        limit: Int = 12
+    ): List<LearningRecord>
+
     /** 冷却期内做过的题：组卷时避开，解决「多轮重复」 */
     @Query(
         "SELECT DISTINCT question_id FROM learning_record " +

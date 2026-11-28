@@ -18,7 +18,11 @@ data class LoopPlan(
     val level: String,
     val levelLabel: String,
     val questions: List<Question>,
-    val reason: String
+    val reason: String,
+    /** 本轮目标难度档位 1-5，由最近作答证据自适应计算 */
+    val targetDifficulty: Int = AdaptiveDifficulty.DEFAULT_TIER,
+    /** 给家长看的一句话：为什么升档 / 降档 */
+    val adaptiveNote: String = ""
 )
 
 /**
@@ -72,6 +76,9 @@ object AnchorLoopEngine {
             .map { it.topic }
             .toSet()
 
+        // 教学顺序：先年级，再板块顺序，再板块内锚点顺序；前置未达标的锚点会被过滤掉
+        val topicOrder = AnchorCatalog.topicsOf(stage).associate { it.code to it.order }
+
         val scored = anchors
             .filter { it.grade <= targetGrade }
             .filter { prereqReady(it, map) }
@@ -80,23 +87,41 @@ object AnchorLoopEngine {
                     map[anchor.code to lvl]?.status != AnchorState.STATUS_SOLID
                 } ?: return@mapNotNull null
                 val p = map[anchor.code to level]?.probability ?: anchor.bkt.init
-                Candidate(anchor, level, p, anchor.topic in topicHasSolid, anchor.grade)
+                Candidate(
+                    anchor = anchor,
+                    level = level,
+                    probability = p,
+                    grade = anchor.grade,
+                    topicOrder = topicOrder[anchor.topic] ?: 99,
+                    anchorStage = anchor.stage,
+                    topicSettled = anchor.topic in topicHasSolid
+                )
             }
             .sortedWith(
                 compareBy(
                     { if (it.grade == targetGrade) 0 else 1 },
-                    { it.topicSettled },
+                    { it.topicOrder },
+                    { it.anchorStage },
+                    { if (it.topicSettled) 1 else 0 },
                     { it.probability }
                 )
             )
 
-        val chosen = scored.filter { it.probability in ZPD_LOW..ZPD_HIGH }.firstOrNull()
+        val chosen = scored.firstOrNull { it.probability in ZPD_LOW..ZPD_HIGH }
             ?: scored.firstOrNull()
             ?: return null
 
         val anchor = chosen.anchor
         val level = chosen.level
-        val questions = pickQuestions(db, anchor.code, level, stage, userId, recentIds, maxQuestions)
+
+        // 自适应难度：只看这个锚点最近的作答，连对升档、答错降档
+        val evidence = AdaptiveDifficulty.fromRecords(
+            db.learningRecordDao().recentByAnchor(userId, anchor.code, 12)
+        )
+        val questions = pickQuestions(
+            db, anchor.code, level, stage, userId, recentIds, maxQuestions,
+            targetDifficulty = evidence.targetTier
+        )
         if (questions.isEmpty()) return null
 
         val state = map[anchor.code to level]
@@ -115,7 +140,9 @@ object AnchorLoopEngine {
             level = level,
             levelLabel = AnchorCatalog.levelLabel(level),
             questions = questions,
-            reason = reason
+            reason = reason,
+            targetDifficulty = evidence.targetTier,
+            adaptiveNote = evidence.reason
         )
     }
 
@@ -123,8 +150,10 @@ object AnchorLoopEngine {
         val anchor: AnchorDef,
         val level: String,
         val probability: Float,
-        val topicSettled: Boolean,
-        val grade: Int
+        val grade: Int,
+        val topicOrder: Int,
+        val anchorStage: Int,
+        val topicSettled: Boolean
     )
 
     /** 前置锚点达到 0.6 或已稳固才算可推进；前置未追踪时视为不阻塞 */
@@ -138,6 +167,12 @@ object AnchorLoopEngine {
 
     /**
      * 组卷：诊断（易）→ 目标（中）→ 迁移（换表征）。
+     *
+     * 难度不再固定，而是围绕 [targetDifficulty] 展开：
+     *  - 诊断题比目标难度低 1 档，先给孩子一个稳的起点；
+     *  - 目标题正好落在目标档位；
+     *  - 迁移题比目标难度高 1 档，验证能不能在换表征后仍然做对。
+     *
      * 冷却期内的题优先排除；若题量不足导致凑不满 3 题，再逐步放宽。
      */
     private suspend fun pickQuestions(
@@ -147,7 +182,8 @@ object AnchorLoopEngine {
         stage: String,
         userId: Long,
         recentIds: Set<Long>,
-        maxQuestions: Int
+        maxQuestions: Int,
+        targetDifficulty: Int = AdaptiveDifficulty.DEFAULT_TIER
     ): List<Question> {
         var pool = db.questionDao().listByAnchorLevelStage(anchorCode, level, stage)
         if (pool.isEmpty()) pool = db.questionDao().listByAnchorStage(anchorCode, stage)
@@ -162,32 +198,31 @@ object AnchorLoopEngine {
         val fresh = pool.filter { it.id !in recentIds }
         val source = if (fresh.size >= maxQuestions) fresh else pool
 
+        val desired = listOf(
+            (targetDifficulty - 1).coerceAtLeast(1),
+            targetDifficulty.coerceIn(1, 5),
+            (targetDifficulty + 1).coerceAtMost(5)
+        )
+
         val picked = mutableListOf<Question>()
         val usedVariants = mutableSetOf<String>()
 
-        // 1) 诊断题：最容易的一档
-        source.minByOrNull { it.difficulty }?.let {
-            picked += it
-            if (it.variantType.isNotEmpty()) usedVariants += it.variantType
+        desired.forEach { diff ->
+            source
+                .filter { q -> picked.none { it.id == q.id } }
+                .sortedWith(
+                    compareBy(
+                        { kotlin.math.abs(it.difficulty - diff) },
+                        { if (it.variantType.isNotEmpty() && it.variantType in usedVariants) 1 else 0 },
+                        { it.difficulty }
+                    )
+                )
+                .firstOrNull()
+                ?.let {
+                    picked += it
+                    if (it.variantType.isNotEmpty()) usedVariants += it.variantType
+                }
         }
-
-        // 2) 目标题：难度居中的
-        source.filter { q -> picked.none { it.id == q.id } }
-            .minByOrNull { kotlin.math.abs(it.difficulty - 3) }
-            ?.let {
-                picked += it
-                if (it.variantType.isNotEmpty()) usedVariants += it.variantType
-            }
-
-        // 3) 迁移题：换一种表征，验证是不是真的懂
-        source.filter { q -> picked.none { it.id == q.id } }
-            .sortedWith(
-                compareByDescending<Question> { q ->
-                    q.variantType.isNotEmpty() && q.variantType !in usedVariants
-                }.thenByDescending { it.difficulty }
-            )
-            .firstOrNull()
-            ?.let { picked += it }
 
         // 兜底补足
         for (q in source) {

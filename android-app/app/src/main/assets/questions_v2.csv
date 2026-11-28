@@ -119,6 +119,18 @@ id,subject,knowledgePoint,difficulty,type,content,options,answer,explanation,tag
 ,math,数学-轻重与容量,3,fill,小杯能装 2 勺水，大杯能装 3 个小杯的水，大杯能装几勺水？,,6勺,2 勺加 2 勺再加 2 勺，一共 6 勺。,轻重、容量,kg-mass,APPLICATION,CONTEXT,1,KG
 ,math,数学-轻重与容量,3,choice,图中玩跷跷板，小猫这边高，小狗这边低，谁重？,A.小猫|B.小狗|C.一样重,B,低的那边重，小狗重。,轻重、容量,kg-mass,APPLICATION,DIAGRAM,1,KG
 ,math,数学-轻重与容量,4,choice,两个一样大的瓶子都装满水，倒进粗细不同的两个杯子里，水一样多吗？,A.一样多|B.粗杯多|C.细杯多,A,水还是那些水，多少没有变。,轻重、容量,kg-mass,APPLICATION,TEXT,1,KG
+,math,数学-5以内加减,1,choice,2 加 3 等于几？,A.4|B.5|C.6,B,2 和 3 合起来是 5。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,1,choice,5 减 1 等于几？,A.3|B.4|C.5,B,5 去掉 1 还剩 4。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,2,choice,1 加 4 等于几？,A.4|B.5|C.6,B,1 和 4 合起来是 5。,5以内、口算,kg-add-sub-5,MEMORY,TEXT,1,KG
+,math,数学-5以内加减,1,choice,4 减 2 等于几？,A.1|B.2|C.3,B,4 去掉 2 还剩 2。,5以内、口算,kg-add-sub-5,MEMORY,EXPRESSION,1,KG
+,math,数学-5以内加减,2,choice,盘子里有 3 个苹果，又放进 1 个，一共有几个？,A.3|B.4|C.5,B,3 和 1 合起来是 4。,5以内、看图,kg-add-sub-5,MEMORY,DIAGRAM,1,KG
+,math,数学-5以内加减,2,choice,下面哪个算式的得数是 4？,A.1+2|B.2+2|C.3+2,B,2 加 2 等于 4。,5以内、辨析,kg-add-sub-5,UNDERSTANDING,EXPRESSION,1,KG
+,math,数学-5以内加减,3,choice,小马虎算 3+1，得数写成了 3。他错在哪里？,A.把 1 漏掉了|B.把 3 当成了 4|C.他没有错,A,3 加 1 应该多 1，得数应是 4。,5以内、纠错,kg-add-sub-5,UNDERSTANDING,TEXT,1,KG
+,math,数学-5以内加减,3,choice,5 减 3 和 2 加 0，哪个得数大？,A.5-3|B.2+0|C.一样大,C,5 减 3 得 2，2 加 0 也得 2。,5以内、比较,kg-add-sub-5,UNDERSTANDING,EXPRESSION,1,KG
+,math,数学-5以内加减,3,choice,小明先吃掉 1 颗糖，又吃掉 2 颗糖，一共吃掉几颗？,A.1|B.2|C.3,C,1 加 2 等于 3。,5以内、情境,kg-add-sub-5,UNDERSTANDING,CONTEXT,1,KG
+,math,数学-5以内加减,3,choice,树上有 5 只小鸟，飞走了 2 只，还剩几只？,A.2|B.3|C.4,B,5 减 2 得 3。,5以内、应用题,kg-add-sub-5,APPLICATION,CONTEXT,1,KG
+,math,数学-5以内加减,3,choice,妈妈买了 2 个苹果和 3 个梨，一共有几个水果？,A.4|B.5|C.6,B,2 加 3 得 5。,5以内、应用题,kg-add-sub-5,APPLICATION,CONTEXT,1,KG
+,math,数学-5以内加减,2,choice,盒子里有 4 块积木，再放进 1 块，现在有几块？,A.3|B.4|C.5,C,4 加 1 得 5。,5以内、看图,kg-add-sub-5,APPLICATION,DIAGRAM,1,KG
 ,chinese,拼音-入门,1,choice,拼音字母 a 读什么音？,A.啊|B.哦|C.鹅,A,a 读“啊”，嘴巴张得大大的。,单韵母、认读,kg-pinyin-entry,MEMORY,TEXT,1,KG
 ,chinese,拼音-入门,1,choice,下面哪个是单韵母？,A.o|B.b|C.sh,A,o 是单韵母，b 和 sh 都是声母。,单韵母、分类,kg-pinyin-entry,MEMORY,TEXT,1,KG
 ,chinese,拼音-入门,2,choice,图上写着“妈妈”两个字，哪组拼音能拼出“妈妈”？,A.mā ma|B.bā ba|C.pá pa,A,“妈”的拼音是 mā，读第一声。,拼读、生活用词,kg-pinyin-entry,MEMORY,DIAGRAM,1,KG
@@ -393,6 +405,25 @@ id,subject,knowledgePoint,difficulty,type,content,options,answer,explanation,tag
 ,math,数学-元角分,3,word,一包薯片5元，一瓶饮料3元5角，买这两样一共要多少钱？,,8元5角,5元加3元是8元，再加5角是8元5角。,购物付款、元角,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
 ,math,数学-元角分,4,word,妈妈给小明20元买文具，买笔记本用了12元5角，还剩多少钱？,,7元5角,20元减12元是8元，再减5角是7元5角。,找零、退位思考,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
 ,math,数学-元角分,4,word,一个面包3元5角，用10元买两个，应找回多少钱？,,3元,两个面包7元，10元减7元等于3元。,购物找零、两步思考,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-元角分,1,choice,1 角等于多少分？,A.10分|B.100分|C.60分,A,1 角 = 10 分。,元角分、换算,g2-money,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-元角分,2,choice,1 元等于多少分？,A.10分|B.100分|C.1000分,B,1 元是 10 角，也是 100 分。,元角分、换算,g2-money,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-元角分,2,choice,50 分等于多少角？,A.5角|B.50角|C.500角,A,10 分是 1 角，50 分是 5 角。,元角分、换算,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,3,choice,3 角 5 分等于多少分？,A.35分|B.305分|C.8分,A,3 角是 30 分，再加 5 分是 35 分。,元角分、换算,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,4,choice,1 元 2 角 5 分等于多少分？,A.125分|B.1025分|C.75分,A,1 元是 100 分，2 角是 20 分，共 125 分。,元角分、易错,g2-money,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-元角分,3,choice,一个本子 2 元 3 角，一块橡皮 5 角，一共多少钱？,A.2元8角|B.3元8角|C.2元3角,A,3 角加 5 角是 8 角，元不变。,元角分、应用题,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-元角分,4,choice,一支铅笔 8 角 5 分，付出 1 元，应找回多少？,A.1角5分|B.2角5分|C.15角,A,1 元是 100 分，减 85 分是 15 分。,元角分、找零,g2-money,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,1,choice,1 分等于多少秒？,A.10秒|B.60秒|C.100秒,B,1 分 = 60 秒。,时分秒、换算,g2-time-second,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,1,choice,1 时等于多少分？,A.30分|B.60分|C.100分,B,1 时 = 60 分。,时分秒、换算,g2-time-second,MEMORY,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,2,choice,2 分等于多少秒？,A.60秒|B.120秒|C.200秒,B,1 分是 60 秒，2 分是 120 秒。,时分秒、换算,g2-time-second,MEMORY,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,2,choice,180 秒等于多少分？,A.2分|B.3分|C.18分,B,60 秒是 1 分，180 秒是 3 分。,时分秒、换算,g2-time-second,MEMORY,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,1 分 30 秒一共多少秒？,A.90秒|B.130秒|C.30秒,A,1 分是 60 秒，再加 30 秒是 90 秒。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,下面哪个时间最长？,A.1 分|B.50 秒|C.1 分 10 秒,C,1 分是 60 秒，1 分 10 秒是 70 秒。,时分秒、比较,g2-time-second,UNDERSTANDING,TEXT,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,2 分 15 秒等于多少秒？,A.135秒|B.215秒|C.75秒,A,2 分是 120 秒，再加 15 秒是 135 秒。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,300 秒是几分？,A.3 分|B.5 分|C.30 分,B,每 60 秒是 1 分，300 秒是 5 分。,时分秒、换算,g2-time-second,UNDERSTANDING,EXPRESSION,1,PRIMARY_LOW
+,math,数学-时分秒,3,choice,小明跑 50 米用了 12 秒，小红用了 15 秒，谁更快？,A.小明|B.小红|C.一样快,A,同样距离，用的时间少就更快。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,一节课 40 分钟，课间休息 10 分钟，一共多少分钟？,A.50 分|B.40 分|C.30 分,A,40 加 10 是 50 分钟。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,小华读书用了 2 分 30 秒，一共是多少秒？,A.150 秒|B.230 秒|C.90 秒,A,2 分是 120 秒，再加 30 秒是 150 秒。,时分秒、应用,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
+,math,数学-时分秒,4,choice,小刚拍了 1 分 20 秒，小强拍了 90 秒，谁拍的时间长？,A.小刚|B.小强|C.一样长,B,1 分 20 秒是 80 秒，90 秒更长。,时分秒、比较,g2-time-second,APPLICATION,CONTEXT,1,PRIMARY_LOW
 ,math,数学-认识图形,1,choice,一个四边形，四条边一样长，四个角都是直角。它是什么图形？,A.长方形|B.正方形|C.平行四边形,B,四边一样长、四角都是直角的是正方形。,正方形、图形辨认,g2-shape-recognize,MEMORY,DIAGRAM,1,PRIMARY_LOW
 ,math,数学-认识图形,1,fill,长方形有（ ）条边，还有（ ）个直角。,,4条边和4个直角,长方形有四条边，四个角都是直角。,长方形、图形特征,g2-shape-recognize,MEMORY,TEXT,1,PRIMARY_LOW
 ,math,数学-认识图形,2,fill,一个四边形，两组对边分别平行，四个角都不是直角。它叫什么图形？,,平行四边形,两组对边分别平行、角不是直角的是平行四边形。,平行四边形、图形辨认,g2-shape-recognize,MEMORY,DIAGRAM,1,PRIMARY_LOW

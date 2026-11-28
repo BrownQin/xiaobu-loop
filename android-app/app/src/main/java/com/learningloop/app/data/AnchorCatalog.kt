@@ -118,22 +118,30 @@ object AnchorCatalog {
             bkt = reasoning(), stageCode = Stage.KG
         ),
 
-        // ===== 幼儿园：10 以内加减 =====
+        // ===== 幼儿园：加减分阶（5 以内 → 10 以内） =====
+        AnchorDef(
+            code = "kg-add-sub-5", subject = Question.SUBJECT_MATH, name = "5 以内加减计算",
+            type = TYPE_REASONING, topic = "kg-addsub", stage = 1, prerequisites = listOf("kg-count-10"),
+            observable = "能算对 2+3、5-2 这类 5 以内加减，不用掰手指也能说出得数",
+            bkt = reasoning(), stageCode = Stage.KG
+        ),
         AnchorDef(
             code = "kg-add-10", subject = Question.SUBJECT_MATH, name = "合起来（加法意义）",
-            type = TYPE_MEANING, topic = "kg-addsub", stage = 1, prerequisites = listOf("kg-count-10"),
+            type = TYPE_MEANING, topic = "kg-addsub", stage = 2,
+            prerequisites = listOf("kg-add-sub-5"),
             observable = "能把「又来了 2 个」说成合起来，并列出加法算式",
             bkt = meaning(), stageCode = Stage.KG
         ),
         AnchorDef(
             code = "kg-sub-10", subject = Question.SUBJECT_MATH, name = "剩下（减法意义）",
-            type = TYPE_MEANING, topic = "kg-addsub", stage = 2, prerequisites = listOf("kg-add-10"),
+            type = TYPE_MEANING, topic = "kg-addsub", stage = 3,
+            prerequisites = listOf("kg-add-10"),
             observable = "能把「吃掉了 2 个」说成剩下，并列出减法算式",
             bkt = meaning(), stageCode = Stage.KG
         ),
         AnchorDef(
             code = "kg-add-sub-10", subject = Question.SUBJECT_MATH, name = "10 以内加减计算",
-            type = TYPE_REASONING, topic = "kg-addsub", stage = 3,
+            type = TYPE_REASONING, topic = "kg-addsub", stage = 4,
             prerequisites = listOf("kg-add-10", "kg-sub-10"),
             observable = "能看图列式并算对 3 道 10 以内加减，能说出「合起来」「剩下」",
             bkt = reasoning(), stageCode = Stage.KG
@@ -396,7 +404,8 @@ object AnchorCatalog {
         ),
         AnchorDef(
             code = "g2-length-unit", subject = Question.SUBJECT_MATH, name = "长度单位",
-            type = TYPE_RECOGNIZE, topic = "g2-measure", stage = 3, prerequisites = emptyList(),
+            type = TYPE_RECOGNIZE, topic = "g2-measure", stage = 3,
+            prerequisites = listOf("g1-num-100"),
             observable = "能选对厘米或米，知道 1 米 = 100 厘米",
             bkt = recognize()
         ),
@@ -408,15 +417,22 @@ object AnchorCatalog {
             bkt = reasoning()
         ),
         AnchorDef(
-            code = "g2-money", subject = Question.SUBJECT_MATH, name = "元角分换算",
+            code = "g2-time-second", subject = Question.SUBJECT_MATH, name = "时分秒换算",
             type = TYPE_REASONING, topic = "g2-measure", stage = 5,
+            prerequisites = listOf("g2-time-clock"),
+            observable = "知道 1 分 = 60 秒，能完成 2 分 = 120 秒的换算，并算出经过的秒数",
+            bkt = reasoning()
+        ),
+        AnchorDef(
+            code = "g2-money", subject = Question.SUBJECT_MATH, name = "元角分换算",
+            type = TYPE_REASONING, topic = "g2-measure", stage = 6,
             prerequisites = listOf("g1-money"),
-            observable = "能换算 3 元 5 角 = 35 角，并完成简单找零",
+            observable = "能换算 3 元 5 角 = 35 角，知道 1 角 = 10 分，并完成简单找零",
             bkt = reasoning()
         ),
         AnchorDef(
             code = "g2-mass-unit", subject = Question.SUBJECT_MATH, name = "克与千克",
-            type = TYPE_RECOGNIZE, topic = "g2-measure", stage = 6,
+            type = TYPE_RECOGNIZE, topic = "g2-measure", stage = 7,
             prerequisites = listOf("g2-length-unit"),
             observable = "能判断一个苹果约 200 克，一袋米约 10 千克",
             bkt = recognize()
@@ -583,6 +599,9 @@ object AnchorCatalog {
         "g1-num-100" to 1,
         "g2-length-unit" to 2,
         "g2-mass-unit" to 2,
+        "g2-money" to 2,
+        "g2-time-clock" to 2,
+        "g2-time-second" to 2,
         "g2-angle" to 2,
         "g2-symmetry-move" to 2,
         "g2-data-collect" to 2,
