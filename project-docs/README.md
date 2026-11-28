@@ -11,7 +11,7 @@
 - **文档维护**：本目录即项目唯一事实来源，每次迭代更新 CHANGELOG
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
-- **最近发布 APK**（v0.19.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FSwjbBt4moZyBaxb2IWcDbfx6yc)
+- **最近发布 APK**（v0.19.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/Ro4Zbqekxojr7ExbvTncs9WL6zb)
 
 ---
 
@@ -116,7 +116,7 @@
 ### 最近发布基线（2026-11-28）
 
 - v0.19.0 / versionCode 23 已发布：可验证地基四件套（诊断补全、聚合验证回路、锚点密度热力表、引擎行为快照）；修复部分机型「读题」无声；沿用既有 Release 签名，老用户可覆盖安装。
-- APK SHA-256：以发布后实际产物为准，见 GitHub Release 说明。
+- APK SHA-256：`e3fc2e513eeecc5eb086238d8e66fca92a3aac35f88e0be4f01916e9b43158b9`（1,903,060 B）。
 - 单测 21/21 通过（新增聚合统计 2、验证开关 2、引擎快照 1，原有 16 项保持通过）。
 - 引擎快照验收：固定虚拟学生序列跑两遍完全一致，覆盖 memory → understanding → application 逐层稳固、第 2 轮冷却跳过 3 题、第 5 轮推进到 `math-add-carry`。
 - APK 同时归档到飞书 `dist/` 与项目文件夹和 GitHub Release；外部公开下载优先使用 GitHub，飞书访问范围取决于组织与分享权限。
