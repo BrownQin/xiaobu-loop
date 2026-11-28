@@ -11,7 +11,7 @@
 - **文档维护**：源码与项目文档以 GitHub 仓库为唯一事实源；飞书只维护项目管理与版本发布记录
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
-- **最近发布 APK**（v0.19.1）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.1/app-release.apk) · [飞书文件](https://my.feishu.cn/file/Ro4Zbqekxojr7ExbvTncs9WL6zb)
+- **最近发布 APK**（v0.19.1）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.1/app-release.apk) · [飞书文件](https://my.feishu.cn/file/MxDSb94mkoaQmxxrVtxcLdXx6Vc)
 
 ---
 
