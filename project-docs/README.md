@@ -11,7 +11,7 @@
 - **文档维护**：本目录即项目唯一事实来源，每次迭代更新 CHANGELOG
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
-- **最近发布 APK**（v0.18.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.18.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FMrFb1GR6oqjjpxBuFcczM4Q6if)
+- **最近发布 APK**（v0.18.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.18.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FSwjbBt4moZyBaxb2IWcDbfx6yc)
 
 ---
 
@@ -109,15 +109,15 @@
 > 详细变更说明见 [CHANGELOG.md](CHANGELOG.md)。
 > v0.16.0 起使用独立的 release 签名，与旧 debug 包签名不同：升级前请先导出备份，卸载旧版后再安装并恢复。
 
-### 最近发布基线（2026-11-16）
+### 最近发布基线（2026-11-28）
 
-- v0.17.1 / versionCode 19 已发布：填空题下线，Release 构建与 APK v2 签名验证通过，沿用既有 Release 签名，老用户可覆盖安装。
-- APK SHA-256：`6e9e76a2b72379f024b4327b099d0e7e3fe12ce286349245ffa5e67ab2a2170c`。
-- GitHub `main` 与 Gitee `master` 均已公开并保持同步；功能代码基线为 `2c377b2`。
-- APK 同时归档到飞书 `dist/` 和 GitHub Release；外部公开下载优先使用 GitHub，飞书访问范围取决于组织与分享权限。
+- v0.18.0 / versionCode 22 已发布：幼儿园十以内加减分阶（5 以内起步）、自适应难度升降档、元角分/厘米米/时分秒补全、错题辅导与配套知识库 v1；Release 构建与 APK v2 签名验证通过，沿用既有 Release 签名，老用户可覆盖安装。
+- APK SHA-256：`740a75baf42e59f92b24a3b8cf101fd9a4aa6814fa802814035d193a8864b2bd`。
+- 单测 16/16 通过（自适应难度 6、教学顺序 4、知识库 2、题目渲染 1、统计同意 3）。
+- APK 同时归档到飞书 `dist/` 与项目文件夹和 GitHub Release；外部公开下载优先使用 GitHub，飞书访问范围取决于组织与分享权限。
 - 聊天交付只发送 HTTPS 地址，不再把仅在当前沙箱有效的 `computer://` 本地路径当作用户下载链接。
 - 项目进度、发布结果、风险与后续候选版本统一记录在飞书管理文档；本目录与 App 内 `VersionHistory` 继续保存可随源码分发的项目记忆。
-- v0.17.0 APK SHA-256：`ff7618e559eb1624651824309c9b7791546110ccee97e64cb5e7e55ca35c86bd`。
+- v0.17.3 APK SHA-256：见对应 Release 说明。
 
 ## 六、项目文件索引
 
