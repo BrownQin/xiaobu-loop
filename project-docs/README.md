@@ -8,7 +8,7 @@
 - **适用人群**：幼小衔接 + 小学低年级（1–2 年级），不预设成绩起点
 - **内容范围**：当前覆盖语文、数学基础能力；题库的「领域 → 主题 → 锚点」结构可扩展到常识、科学素养、儿童心理成长等通识板块
 - **题库规模**：18 个主题、63 个锚点、615 道带标签题目（419 道选择题进入组卷，196 道文字题仅存档）
-- **文档维护**：本目录即项目唯一事实来源，每次迭代更新 CHANGELOG
+- **文档维护**：源码与项目文档以 GitHub 仓库为唯一事实源；飞书只维护项目管理与版本发布记录
 - **开源仓库**：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - **项目管理**：[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)
 - **最近发布 APK**（v0.19.0）：[GitHub 公开下载](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/Ro4Zbqekxojr7ExbvTncs9WL6zb)
@@ -134,8 +134,7 @@
 | `ARCHITECTURE.md` | 技术架构、数据模型、核心算法、构建说明 |
 | `CHANGELOG.md` | 逐版本变更记录与已知问题 |
 | `QUESTION-BANK.md` | 题库结构模型、标签体系与出题策略 |
-| `src/LearningLoop-src-v0.4.0.zip` | 完整源码（不含构建产物） |
-| `dist/LearningLoop-v0.4.0.apk` | 可安装 APK |
+| GitHub Releases | 安装包与 `v{版本}` 源码标签（源码不再打包上传飞书） |
 
 ## 七、下一步演进
 

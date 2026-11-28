@@ -11,10 +11,9 @@ MVP 阶段统一 `0.x.y`，正式发布后升级为 `1.0.0`。
 
 | 内容 | 发布位置 | 命名规范 |
 |---|---|---|
-| 安装包 | 飞书 `智能伴学-LoopLearning/dist/` + GitHub Releases | `LearningLoop-v{版本}.apk` |
-| 源码包 | 飞书 `智能伴学-LoopLearning/src/` | `LearningLoop-src-v{版本}.zip` |
-| 项目文档 | 飞书项目文件夹 + 仓库 `project-docs/` | `README.md` / `ARCHITECTURE.md` / `CHANGELOG.md` |
-| 项目管理 | [飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg) | 当前进度、发布结果、风险与后续版本候选 |
+| 安装包 | 飞书项目文件夹 + GitHub Releases | `LearningLoop-v{版本}.apk` |
+| 源码与详细文档 | GitHub 仓库（含 `project-docs/`） | 分支 + `v{版本}` 标签 |
+| 项目管理与版本发布记录 | 飞书《小步 · 项目管理与版本规划》 | 版本、日期、主要变更、APK、SHA-256 |
 
 - 开源仓库：[GitHub](https://github.com/BrownQin/xiaobu-loop) · [Gitee](https://gitee.com/nmd568/xiaobu-loop)
 - 项目文件夹：[智能伴学-LoopLearning](https://my.feishu.cn/drive/folder/Em56fTdn9ldDY4dwzi4c82mD6Wc)
@@ -30,9 +29,9 @@ MVP 阶段统一 `0.x.y`，正式发布后升级为 `1.0.0`。
 
 1. 代码合入，并通过 `gradle :app:testDebugUnitTest :app:assembleRelease`；
 2. 更新本文件新增版本段落，同步 `README.md` 版本总表和 App 内 `VersionHistory`；
-3. 打包源码 `src/LearningLoop-src-v{版本}.zip`（排除 `build/`、`.gradle/`、`local.properties`）；
-4. 上传 APK 到飞书 `dist/` 和对应 GitHub Release，源码包上传到飞书 `src/`；
-5. 记录 SHA-256 与 HTTPS 下载地址，并更新飞书项目管理文档；
+3. 提交并推送 GitHub 分支，打 `v{版本}` 标签；源码与详细文档不再打包上传飞书；
+4. 上传 APK 到飞书项目文件夹和对应 GitHub Release；
+5. 在[飞书项目管理与版本规划](https://my.feishu.cn/docx/UviHdb60Ho4Rz7xUBFAcjisi6Pg)登记版本发布记录，包含主要变更、APK 地址与 SHA-256；
 6. 同名覆盖升级时使用飞书文件版本历史（`drive +version-history` 查看、`+version-revert` 回滚）；
 7. 聊天只交付 HTTPS 链接，交付后实际下载并核验安装包，不发送 `computer://` 本地路径。
 
