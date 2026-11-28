@@ -15,6 +15,16 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.19.2",
+            date = "2026-11-28",
+            highlights = listOf(
+                "朗读设置收进家长后台「管理 → 朗读与声音」：可试听、调语速、查看媒体音量",
+                "答题页只保留一行轻提示，不再用大卡片打断孩子做题",
+                "「锚点密度」改名为「知识点覆盖」，并说明这是题库家底、不是孩子成绩",
+                "覆盖页补充记忆/理解/应用的白话解释与红绿图例"
+            )
+        ),
+        VersionEntry(
             version = "0.19.1",
             date = "2026-11-28",
             highlights = listOf(

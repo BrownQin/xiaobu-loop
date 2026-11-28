@@ -41,10 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.content.Context
-import android.content.Intent
 import android.media.AudioManager
-import android.provider.Settings
 import com.learningloop.app.ScreenHeader
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.entity.Question
@@ -257,36 +254,24 @@ fun QuizScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val title = when {
-                        volumeZero -> "媒体音量为 0"
-                        ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
-                            ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
-                            "这台设备还没有可用的中文语音"
-                        else -> "没有听到声音？"
-                    }
-                    val body = when {
-                        volumeZero -> "请先用音量键把媒体音量调大，再点读题。"
-                        ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
-                            ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
-                            "请到系统设置的「文字转语音」里安装或启用中文语音包，再回来点读题。"
-                        else -> "请检查媒体音量，或在系统设置的「文字转语音」里确认引擎和中文语音包都可用。"
-                    }
-                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        body,
+                        "朗读暂时没有声音？",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        when {
+                            volumeZero -> "请家长把媒体音量调大：管理 → 朗读与声音。"
+                            ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
+                                ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
+                                "这台设备缺少中文语音，请家长到「管理 → 朗读与声音」检查。"
+                            else -> "请家长到「管理 → 朗读与声音」检查音量或语音包。"
+                        },
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                     )
-                    TextButton(
-                        onClick = {
-                            if (volumeZero) openSoundSettings(context) else openTtsSettings(context)
-                        },
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                    ) {
-                        Text(if (volumeZero) "去调大音量" else "去系统设置", fontSize = 13.sp)
-                    }
                 }
             }
         }
@@ -378,35 +363,6 @@ private fun typeLabel(type: String): String = when (type) {
     Question.TYPE_CHOICE -> "选择题"
     Question.TYPE_WORD -> "应用题"
     else -> type
-}
-
-/** 打开系统声音设置，方便直接调大媒体音量 */
-private fun openSoundSettings(context: Context) {
-    runCatching {
-        context.startActivity(
-            Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-    }.onFailure {
-        runCatching {
-            context.startActivity(
-                Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
-    }
-}
-
-/** 打开系统「文字转语音」设置；个别机型没有该入口时退回系统设置首页 */
-private fun openTtsSettings(context: Context) {
-    val ttsIntent = Intent("com.android.settings.TTS_SETTINGS")
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(ttsIntent) }
-        .onFailure {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
-        }
 }
 
 /** 解析简单 JSON 选项，格式: {"A":"...", "B":"..."} */

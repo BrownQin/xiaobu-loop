@@ -125,8 +125,8 @@ fun AnchorDensityScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenHeader(
-            title = "锚点密度",
-            subtitle = "每个锚点 × 三层的可用题量",
+            title = "知识点覆盖",
+            subtitle = "看题库家底，不是孩子成绩",
             onBack = onBack
         )
 
@@ -142,12 +142,22 @@ fun AnchorDensityScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    DensityStat("锚点", "${rows.size}")
-                    DensityStat("稀疏格", "$sparseCells")
+                    DensityStat("知识点", "${rows.size}")
+                    DensityStat("题少的格", "$sparseCells")
                     DensityStat("可用题", "${rows.sumOf { it.total }}")
                 }
                 Text(
-                    "每格至少 $MIN_PER_CELL 题才不算稀疏；红色格建议补题，避免一轮做完无题可练。",
+                    "这张表看的是题库，不是孩子成绩：每个知识点在记忆、理解、应用三层各有多少道题。",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
+                )
+                Text(
+                    "绿色=够用（≥$MIN_PER_CELL 题）；红色=题太少，孩子练几轮就会重复，建议补题。",
+                    fontSize = 12.sp,
+                    color = LearningColors.WrongRed.copy(alpha = 0.9f)
+                )
+                Text(
+                    "记忆=记住；理解=懂为什么；应用=会解题。",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 )
@@ -186,7 +196,7 @@ fun AnchorDensityScreen(
             }
 
             Button(
-                onClick = { exportLauncher.launch("锚点密度-$stamp.csv") },
+                onClick = { exportLauncher.launch("知识点覆盖-$stamp.csv") },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = LearningColors.PrimaryLight),
                 shape = RoundedCornerShape(12.dp)
@@ -210,7 +220,7 @@ private fun DensityHeader() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "锚点",
+            "知识点",
             modifier = Modifier.weight(2.4f),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
@@ -313,7 +323,7 @@ private fun buildRows(stage: String, questions: List<Question>): List<DensityRow
 
 private fun buildCsv(rows: List<DensityRow>): String = buildString {
     append('\uFEFF')
-    appendLine("锚点编号,锚点名称,知识板块,记忆,理解,应用,合计")
+    appendLine("知识点编号,知识点名称,知识板块,记忆,理解,应用,合计")
     rows.forEach { row ->
         append(row.anchor.code).append(',')
         append(csvCell(row.anchor.name)).append(',')

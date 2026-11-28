@@ -27,8 +27,8 @@ android {
         applicationId = "com.learningloop.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 24
-        versionName = "0.19.1"
+        versionCode = 25
+        versionName = "0.19.2"
 
         // 匿名统计接收端点：不传则留空，App 完全不发送统计数据
         buildConfigField(

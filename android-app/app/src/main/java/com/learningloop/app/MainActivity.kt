@@ -94,6 +94,7 @@ import com.learningloop.app.ui.parent.QuestionManageScreen
 import com.learningloop.app.ui.parent.QuestionQualityScreen
 import com.learningloop.app.ui.parent.RewardManageScreen
 import com.learningloop.app.ui.parent.VersionHistoryScreen
+import com.learningloop.app.ui.parent.VoiceSettingsScreen
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.theme.LearningLoopTheme
 import kotlinx.coroutines.Dispatchers
@@ -183,6 +184,7 @@ sealed class Screen {
     data object About : Screen()
     data object QuestionQuality : Screen()
     data object AnchorDensity : Screen()
+    data object VoiceSettings : Screen()
     data object Privacy : Screen()
 }
 
@@ -848,6 +850,8 @@ class LearningViewModel : ViewModel() {
 
     fun openAnchorDensity() = openParentArea(Screen.AnchorDensity)
 
+    fun openVoiceSettings() = openParentArea(Screen.VoiceSettings)
+
     /** 关于页面向所有用户，不经过家长密码 */
     fun openAbout() {
         _screen.value = Screen.About
@@ -1031,6 +1035,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             is Screen.ChildManage, is Screen.RewardManage,
             is Screen.QuestionManage, is Screen.Backup,
             is Screen.QuestionQuality, is Screen.AnchorDensity,
+            is Screen.VoiceSettings,
             is Screen.VersionHistory -> vm.openParent()
             is Screen.About -> vm.goHome()
             is Screen.Privacy -> vm.closePrivacy()
@@ -1126,6 +1131,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             onOpenQuestions = { vm.openQuestionManage() },
             onOpenQuality = { vm.openQuestionQuality() },
             onOpenDensity = { vm.openAnchorDensity() },
+            onOpenVoice = { vm.openVoiceSettings() },
             onRediagnose = { vm.startDiagnostic() },
             onOpenBackup = { vm.openBackup() },
             onExportLog = { diagnosticsExportLauncher.launch(DiagnosticsExporter.fileName()) },
@@ -1178,6 +1184,10 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
                 onBack = { vm.openParent() }
             )
         }
+
+        is Screen.VoiceSettings -> VoiceSettingsScreen(
+            onBack = { vm.openParent() }
+        )
 
         is Screen.About -> AboutScreen(
             onBack = { vm.goHome() },
