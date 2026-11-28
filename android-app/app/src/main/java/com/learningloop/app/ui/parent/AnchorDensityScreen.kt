@@ -104,7 +104,7 @@ fun AnchorDensityScreen(
                             ?.use { it.write(csv) }
                     }
                 }.onSuccess {
-                    Toast.makeText(context, "锚点密度已导出，可用飞书表格或 Excel 打开", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, "知识点覆盖已导出，可用飞书表格或 Excel 打开", Toast.LENGTH_LONG).show()
                 }.onFailure {
                     Toast.makeText(context, "导出失败：${it.message}", Toast.LENGTH_LONG).show()
                 }
