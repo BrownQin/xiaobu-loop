@@ -71,6 +71,7 @@ object BackupCodec {
                     put("signalQuality", r.signalQuality)
                     put("optionSwitches", r.optionSwitches)
                     put("answerChanges", r.answerChanges)
+                    put("selectedOption", r.selectedOption)
                 })
             }
         })
@@ -195,7 +196,8 @@ object BackupCodec {
                     cognitiveLevel = o.optString("cognitiveLevel", Question.LEVEL_MEMORY),
                     signalQuality = o.optString("signalQuality", "NORMAL"),
                     optionSwitches = o.optInt("optionSwitches", 0),
-                    answerChanges = o.optInt("answerChanges", 0)
+                    answerChanges = o.optInt("answerChanges", 0),
+                    selectedOption = o.optString("selectedOption", "")
                 )
             )
         }

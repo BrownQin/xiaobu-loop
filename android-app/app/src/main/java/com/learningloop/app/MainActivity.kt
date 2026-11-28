@@ -54,12 +54,14 @@ import com.learningloop.app.data.QualitySettings
 import com.learningloop.app.data.QuestionCsv
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.TelemetryStore
+import com.learningloop.app.data.ValidationSettings
 import com.learningloop.app.data.entity.AnchorState
 import com.learningloop.app.data.entity.ChildProfile
 import com.learningloop.app.data.entity.LearningRecord
 import com.learningloop.app.data.entity.Question
 import com.learningloop.app.data.entity.RewardItem
 import com.learningloop.app.engine.AdaptiveAssessmentEngine
+import com.learningloop.app.engine.AggregatedMetricsEngine
 import com.learningloop.app.engine.AnchorBktEngine
 import com.learningloop.app.engine.AnchorLoopEngine
 import com.learningloop.app.engine.AnswerJudge
@@ -79,6 +81,7 @@ import com.learningloop.app.ui.child.QuizSummaryScreen
 import com.learningloop.app.ui.child.ResultScreen
 import com.learningloop.app.ui.child.RewardScreen
 import com.learningloop.app.ui.parent.AboutScreen
+import com.learningloop.app.ui.parent.AnchorDensityScreen
 import com.learningloop.app.ui.parent.BackupScreen
 import com.learningloop.app.ui.parent.ChildManageScreen
 import com.learningloop.app.ui.parent.ChildProfileEditScreen
@@ -179,6 +182,7 @@ sealed class Screen {
     data object VersionHistory : Screen()
     data object About : Screen()
     data object QuestionQuality : Screen()
+    data object AnchorDensity : Screen()
     data object Privacy : Screen()
 }
 
@@ -250,6 +254,10 @@ class LearningViewModel : ViewModel() {
     private val _telemetryEnabled = MutableStateFlow(true)
     val telemetryEnabled: StateFlow<Boolean> = _telemetryEnabled.asStateFlow()
 
+    /** 聚合验证回路开关：与匿名统计分离，默认关闭，需显式加入 */
+    private val _validationEnabled = MutableStateFlow(false)
+    val validationEnabled: StateFlow<Boolean> = _validationEnabled.asStateFlow()
+
     private val _wrongCount = MutableStateFlow(0)
     val wrongCount: StateFlow<Int> = _wrongCount.asStateFlow()
 
@@ -282,6 +290,7 @@ class LearningViewModel : ViewModel() {
         this.appContext = context
         _activeId.value = store.activeChildId
         _telemetryEnabled.value = context?.let { TelemetryStore.enabled(it) } ?: true
+        _validationEnabled.value = context?.let { ValidationSettings.enabled(it) } ?: false
 
         viewModelScope.launch {
             db.questionDao().observeAll().collect { _allQuestions.value = it }
@@ -382,6 +391,19 @@ class LearningViewModel : ViewModel() {
             viewModelScope.launch { withContext(Dispatchers.IO) { d.telemetryEventDao().clear() } }
         } else {
             maybeStartTelemetry()
+        }
+    }
+
+    /** 聚合验证回路：默认关闭，家长显式加入后才在端侧计算并上传统计值 */
+    fun setValidationEnabled(enabled: Boolean) {
+        val ctx = appContext ?: return
+        ValidationSettings.setEnabled(ctx, enabled)
+        _validationEnabled.value = enabled
+        val d = dbInstance ?: return
+        if (!enabled) {
+            viewModelScope.launch {
+                withContext(Dispatchers.IO) { d.telemetryEventDao().deleteByEvent("validation_metrics") }
+            }
         }
     }
 
@@ -591,7 +613,8 @@ class LearningViewModel : ViewModel() {
                     cognitiveLevel = question.cognitiveLevel,
                     signalQuality = signal,
                     optionSwitches = optionSwitches,
-                    answerChanges = answerChanges
+                    answerChanges = answerChanges,
+                    selectedOption = userAnswer
                 )
             )
 
@@ -684,9 +707,14 @@ class LearningViewModel : ViewModel() {
                 ladder = if (wasDiagnostic) ladder else null
             )
             quizMode = QuizMode.NORMAL
-            telemetry?.let { reporter ->
-                val event = if (wasDiagnostic) "diagnostic_done" else "quiz_done"
-                reporter.record(event, stage)
+            val ctx = appContext
+            if (ctx != null) {
+                val reporter = telemetry ?: TelemetryReporter(d, ctx).also { telemetry = it }
+                reporter.record(if (wasDiagnostic) "diagnostic_done" else "quiz_done", stage)
+                // 显式开启验证回路后，才在端侧压成统计值上传
+                if (ValidationSettings.enabled(ctx)) {
+                    reporter.recordValidation(AggregatedMetricsEngine.compute(d, uid), stage)
+                }
                 reporter.flush()
             }
         }
@@ -818,6 +846,8 @@ class LearningViewModel : ViewModel() {
 
     fun openQuestionQuality() = openParentArea(Screen.QuestionQuality)
 
+    fun openAnchorDensity() = openParentArea(Screen.AnchorDensity)
+
     /** 关于页面向所有用户，不经过家长密码 */
     fun openAbout() {
         _screen.value = Screen.About
@@ -905,6 +935,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
     val ladder by vm.ladder.collectAsState()
     val hasAnyRecord by vm.hasAnyRecord.collectAsState()
     val telemetryEnabled by vm.telemetryEnabled.collectAsState()
+    val validationEnabled by vm.validationEnabled.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -999,7 +1030,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             is Screen.ParentDashboard, is Screen.AdjustPoints,
             is Screen.ChildManage, is Screen.RewardManage,
             is Screen.QuestionManage, is Screen.Backup,
-            is Screen.QuestionQuality, is Screen.VersionHistory -> vm.openParent()
+            is Screen.QuestionQuality, is Screen.AnchorDensity,
+            is Screen.VersionHistory -> vm.openParent()
             is Screen.About -> vm.goHome()
             is Screen.Privacy -> vm.closePrivacy()
             is Screen.Summary -> vm.goHome()
@@ -1093,6 +1125,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             onOpenRewards = { vm.openRewardManage() },
             onOpenQuestions = { vm.openQuestionManage() },
             onOpenQuality = { vm.openQuestionQuality() },
+            onOpenDensity = { vm.openAnchorDensity() },
             onRediagnose = { vm.startDiagnostic() },
             onOpenBackup = { vm.openBackup() },
             onExportLog = { diagnosticsExportLauncher.launch(DiagnosticsExporter.fileName()) },
@@ -1136,6 +1169,16 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             )
         }
 
+        is Screen.AnchorDensity -> {
+            val db = vm.db()
+            if (db == null) LoadingState("正在统计题量…")
+            else AnchorDensityScreen(
+                stage = profile?.stage ?: Stage.PRIMARY_LOW,
+                db = db,
+                onBack = { vm.openParent() }
+            )
+        }
+
         is Screen.About -> AboutScreen(
             onBack = { vm.goHome() },
             onOpenPrivacy = { vm.openPrivacy(fromAbout = true) }
@@ -1144,6 +1187,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
         is Screen.Privacy -> PrivacyScreen(
             telemetryEnabled = telemetryEnabled,
             onToggleTelemetry = { vm.setTelemetryEnabled(it) },
+            validationEnabled = validationEnabled,
+            onToggleValidation = { vm.setValidationEnabled(it) },
             onBack = { vm.closePrivacy() }
         )
 

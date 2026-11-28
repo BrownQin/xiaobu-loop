@@ -35,6 +35,8 @@ import com.learningloop.app.data.TelemetryStore
 fun PrivacyScreen(
     telemetryEnabled: Boolean,
     onToggleTelemetry: (Boolean) -> Unit,
+    validationEnabled: Boolean = false,
+    onToggleValidation: (Boolean) -> Unit = {},
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -71,7 +73,8 @@ fun PrivacyScreen(
                 "采集字段只有 6 个：事件名、安装随机 ID、版本号、渠道、学段、时间戳。",
                 "事件只有 4 种：首次启动、当天首次打开、完成练习、完成摸底测评。",
                 "安装随机 ID 由 App 本地生成，重装后变化，不是设备标识，不能跨应用追踪。",
-                "学段仅用于判断题目难度是否匹配，不包含年级、班级、学校等身份信息。"
+                "学段仅用于判断题目难度是否匹配，不包含年级、班级、学校等身份信息。",
+                "另有「聚合验证回路」默认关闭，需在本页单独加入，详见下一节。"
             )
         )
 
@@ -100,7 +103,41 @@ fun PrivacyScreen(
         }
 
         PrivacyCard(
-            "三、明确不采集",
+            "三、聚合验证回路（默认关闭）",
+            listOf(
+                "这是一条独立开关，默认关闭；只有家长在本页主动加入后才会运行。",
+                "端侧本地计算统计量：作答总数、锚点跃迁题数、犹豫后正确率、冷却期后首答正确率、秒答疑似猜对数量。",
+                "离开设备的只有上述整数与百分比，不传单条作答、选项、时间戳或设备标识。",
+                "关闭后立即停止产生新统计，本地待发送的验证数据会被清空。"
+            )
+        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onToggleValidation(!validationEnabled) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("加入聚合验证回路", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "仅上传统计值，默认关闭，可随时退出",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                    )
+                }
+                Switch(checked = validationEnabled, onCheckedChange = null)
+            }
+        }
+
+        PrivacyCard(
+            "四、明确不采集",
             listOf(
                 "孩子姓名、头像、年级班级、学校；",
                 "题目内容、孩子的作答内容、错题、得分、星星与奖励明细；",
@@ -110,9 +147,10 @@ fun PrivacyScreen(
         )
 
         PrivacyCard(
-            "四、关闭统计",
+            "五、关闭统计",
             listOf(
                 "关闭本页的「匿名使用统计」开关即可。",
+                "聚合验证回路是独立开关，需在上面的「加入聚合验证回路」单独关闭。",
                 "关闭后立即停止产生与发送新事件，本地待发送队列会被清空。",
                 "关闭统计不影响任何学习功能，也可以继续只在本地使用。",
                 "在系统设置中清除 App 数据，会同时删除安装标识与全部本地记录。"
@@ -120,16 +158,17 @@ fun PrivacyScreen(
         )
 
         PrivacyCard(
-            "五、数据保留",
+            "六、数据保留",
             listOf(
                 "待发送事件发送成功后立即从本机删除；未发送最多保留 30 天或重试 3 次后丢弃。",
                 "接收端只保存上述 6 个字段，明细保留 90 天，之后仅保留不含安装 ID 的聚合统计。",
+                "聚合验证回路只上传统计值，与事件明细分开存储，同样 90 天后只保留匿名汇总。",
                 "删除请求可通过 GitHub Issues 提交，并附上下方安装标识。"
             )
         )
 
         PrivacyCard(
-            "六、儿童信息保护",
+            "七、儿童信息保护",
             listOf(
                 "不收集任何可识别儿童身份的个人信息。",
                 "面向未满 14 周岁的儿童时，由家长或监护人阅读本政策并代为选择。",
@@ -138,7 +177,7 @@ fun PrivacyScreen(
         )
 
         PrivacyCard(
-            "七、第三方",
+            "八、第三方",
             listOf(
                 "不接入广告 SDK，不接入第三方分析 SDK。",
                 "统计接收端为飞书多维表格 Webhook（飞书，字节跳动旗下产品），仅接收上述 6 个字段。",
@@ -147,7 +186,7 @@ fun PrivacyScreen(
         )
 
         PrivacyCard(
-            "八、联系我们",
+            "九、联系我们",
             listOf(
                 "隐私问题、数据删除请求：GitHub Issues（github.com/BrownQin/xiaobu-loop/issues）。",
                 "上架应用市场时，开发者将在此处补充可用的联系邮箱与主体信息。",

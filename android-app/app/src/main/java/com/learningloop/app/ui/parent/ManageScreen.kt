@@ -48,6 +48,7 @@ fun ManageScreen(
     onOpenRewards: () -> Unit = {},
     onOpenQuestions: () -> Unit = {},
     onOpenQuality: () -> Unit = {},
+    onOpenDensity: () -> Unit = {},
     onRediagnose: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onExportLog: () -> Unit = {},
@@ -80,6 +81,7 @@ fun ManageScreen(
         ManageCard("题库与数据") {
             ManageItem("📚", "题库管理", "查看、修正、导入导出题目", onOpenQuestions)
             ManageItem("📊", "题目质量", "用作答数据检查题目是否合适", onOpenQuality)
+            ManageItem("🔳", "锚点密度", "锚点 × 三层题量，红色格提示补题", onOpenDensity)
             ManageItem("💾", "数据备份", "换设备前导出，以免丢失", onOpenBackup)
             ManageItem("🧾", "导出诊断日志", "导出后发给开发者分析", onExportLog)
         }

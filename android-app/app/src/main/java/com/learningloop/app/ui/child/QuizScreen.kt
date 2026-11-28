@@ -37,9 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import com.learningloop.app.ScreenHeader
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.entity.Question
@@ -77,13 +81,20 @@ fun QuizScreen(
 
     // 读题：低龄孩子不识字，用系统 TTS 把题干和选项念出来
     val tts = rememberTtsController()
+    val context = LocalContext.current
+    var ttsHint by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tts) {
+        tts.onUnavailable = { ttsHint = true }
+    }
 
     fun speakQuestion(q: Question) {
         val options = if (q.type == Question.TYPE_CHOICE) {
             parseOptions(q.options).joinToString("，") { "${it.first}，${it.second}" }
         } else ""
         val text = q.content + if (options.isNotBlank()) "。选项：$options" else ""
-        tts.speak(text)
+        ttsHint = false
+        if (!tts.speak(text)) ttsHint = true
     }
 
     // 幼儿园学段进入新题自动朗读一遍
@@ -216,6 +227,37 @@ fun QuizScreen(
                 shape = RoundedCornerShape(16.dp)
             ) { Text("提交答案", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
         }
+
+        // 设备缺少中文语音时，明确告诉家长原因和解决办法，而不是点了没反应
+        if (ttsHint) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = LearningColors.AccentStar.copy(alpha = 0.18f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "这台设备还没有可用的中文语音",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "请到系统设置的「文字转语音」里安装或启用中文语音包，再回来点读题。",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    )
+                    TextButton(
+                        onClick = { openTtsSettings(context) },
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                    ) { Text("去系统设置", fontSize = 13.sp) }
+                }
+            }
+        }
     }
 }
 
@@ -304,6 +346,20 @@ private fun typeLabel(type: String): String = when (type) {
     Question.TYPE_CHOICE -> "选择题"
     Question.TYPE_WORD -> "应用题"
     else -> type
+}
+
+/** 打开系统「文字转语音」设置；个别机型没有该入口时退回系统设置首页 */
+private fun openTtsSettings(context: Context) {
+    val ttsIntent = Intent("com.android.settings.TTS_SETTINGS")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    runCatching { context.startActivity(ttsIntent) }
+        .onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
 }
 
 /** 解析简单 JSON 选项，格式: {"A":"...", "B":"..."} */

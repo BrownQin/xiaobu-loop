@@ -94,6 +94,8 @@ object DiagnosticsExporter {
                         put("signal", r.signalQuality)
                         put("optionSwitches", r.optionSwitches)
                         put("answerChanges", r.answerChanges)
+                        put("selectedOption", r.selectedOption)
+                        put("correctAnswer", q?.answer ?: "")
                     })
                 }
             })

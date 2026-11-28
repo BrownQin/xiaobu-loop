@@ -38,6 +38,8 @@ import com.learningloop.app.data.entity.WrongAnswer
  *  - v7：learning_record 增加改答 / 切换选项次数（证据链）
  *  - v8：question 增加 quality_state（自动质量结论，偏难 / 秒答题不进组卷）
  *  - v9：新增 telemetry_event（匿名事件待发送队列，家长可关闭）
+ *  - v10：learning_record 增加 selected_option（所选选项，用于诊断「为什么错」）；
+ *          telemetry_event 增加 detail（聚合统计值，仅在显式开启验证回路时使用）
  */
 @Database(
     entities = [
@@ -51,7 +53,7 @@ import com.learningloop.app.data.entity.WrongAnswer
         AnchorState::class,
         TelemetryEvent::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -199,6 +201,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v9 → v10：记录所选选项；匿名事件增加聚合统计明细列 */
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `learning_record` ADD COLUMN `selected_option` TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE `telemetry_event` ADD COLUMN `detail` TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -209,7 +223,7 @@ abstract class AppDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
                         MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9, MIGRATION_9_10
                     )
                     .build()
                     .also { INSTANCE = it }

@@ -17,8 +17,8 @@
 
 - **GitHub**：[BrownQin/xiaobu-loop](https://github.com/BrownQin/xiaobu-loop)
 - **Gitee**：[nmd568/xiaobu-loop](https://gitee.com/nmd568/xiaobu-loop)
-- **当前版本**：v0.18.0（versionCode 22）
-- **APK 下载**：[GitHub Release（公开下载）](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.18.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FSwjbBt4moZyBaxb2IWcDbfx6yc)
+- **当前版本**：v0.19.0（versionCode 23）
+- **APK 下载**：[GitHub Release（公开下载）](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.0/app-release.apk) · [飞书文件](https://my.feishu.cn/file/FSwjbBt4moZyBaxb2IWcDbfx6yc)
 
 外部下载建议优先使用 GitHub Release；飞书文件的访问范围取决于组织与分享权限。
 
@@ -39,7 +39,8 @@
 - **错题辅导**：答错时读取题库配套知识库，给出「核心概念 + 三步辅导 + 易错点 + 家长提示」，并可一键朗读。
 - **最近发展区出题**：只推掌握概率 0.55–0.85 的锚点，先选板块、再选锚点、最后组卷，避免多轮重复。
 - **冷却期机制**：幼儿园 3 天、小学 7 天内同一道题不再出现；同锚点新鲜题不足时才放宽。
-- **证据链**：记录改答次数、选项切换、作答耗时，识别「秒答猜对」「犹豫掌握」，并输出题目质量诊断。
+- **证据链**：记录改答次数、选项切换、作答耗时与所选选项，识别「秒答猜对」「犹豫掌握」，并输出题目质量诊断。
+- **可验证地基**：诊断日志带「所选答案 + 正确答案」；锚点密度热力表标出稀疏格；固定虚拟学生序列的引擎快照可复现；聚合验证回路默认关闭、仅上传统计值。
 - **家长能力地图**：主题完成度 → 锚点三层状态，只给「已稳固 / 攻坚中 / 未触发」，不暴露模型小数。
 - **完全离线**：Kotlin + Jetpack Compose + Room，单 Activity，无服务端，孩子数据不出端；支持多孩子隔离、家长 PIN、备份恢复、CSV 题库导入导出。
 

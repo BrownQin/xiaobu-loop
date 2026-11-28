@@ -4,9 +4,11 @@ import android.content.Context
 import com.learningloop.app.BuildConfig
 import com.learningloop.app.data.AppDatabase
 import com.learningloop.app.data.TelemetryStore
+import com.learningloop.app.data.ValidationSettings
 import com.learningloop.app.data.entity.TelemetryEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -46,9 +48,42 @@ class TelemetryReporter(
         )
     }
 
+    /**
+     * 聚合验证回路入队：只有家长显式开启时才写入。
+     *
+     * detail 里只有统计值（计数与正确率），没有单条作答、时间戳或设备标识。
+     */
+    suspend fun recordValidation(metrics: AggregatedMetrics, stage: String) =
+        withContext(Dispatchers.IO) {
+            if (!ValidationSettings.enabled(context)) return@withContext
+            db.telemetryEventDao().insert(
+                TelemetryEvent(
+                    event = "validation_metrics",
+                    channel = BuildConfig.CHANNEL,
+                    version = BuildConfig.VERSION_NAME,
+                    stage = stage,
+                    detail = metricsJson(metrics)
+                )
+            )
+        }
+
+    private fun metricsJson(m: AggregatedMetrics): String = buildJsonObject {
+        put("answers", m.totalAnswers)
+        put("anchor_jumps", m.anchorJumpAnswers)
+        put("hesitant", m.hesitantAnswers)
+        put("hesitant_correct", m.hesitantCorrect)
+        put("cooldown_first", m.cooldownFirstAnswers)
+        put("cooldown_first_correct", m.cooldownFirstCorrect)
+        put("fast_suspect", m.fastSuspectAnswers)
+        put("fast_suspect_correct", m.fastSuspectCorrect)
+    }.toString()
+
     /** 串行发送待发队列，一次最多 50 条 */
     suspend fun flush() = withContext(Dispatchers.IO) {
-        if (!TelemetryStore.enabled(context)) return@withContext
+        // 两套开关独立：任一开启就需要发送；各自的事件在入队时已把过关
+        if (!TelemetryStore.enabled(context) && !ValidationSettings.enabled(context)) {
+            return@withContext
+        }
         val endpoint = BuildConfig.TELEMETRY_WEBHOOK
         if (endpoint.isBlank()) return@withContext
 
@@ -76,6 +111,9 @@ class TelemetryReporter(
                 put("channel", event.channel)
                 put("stage", event.stage)
                 put("ts", event.createdAt)
+                if (event.detail.isNotBlank()) {
+                    put("metrics", Json.parseToJsonElement(event.detail))
+                }
             }.toString()
             val request = Request.Builder()
                 .url(endpoint)

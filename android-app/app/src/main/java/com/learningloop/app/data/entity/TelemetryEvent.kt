@@ -32,6 +32,9 @@ data class TelemetryEvent(
     /** 孩子学段：KG / PRIMARY_LOW，仅用于难度匹配统计 */
     val stage: String,
 
+    /** 聚合统计明细（仅 validation_metrics 事件使用，JSON 统计值，不含原始作答） */
+    val detail: String = "",
+
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),
 

@@ -29,6 +29,10 @@ interface LearningRecordDao {
     @Query("SELECT * FROM learning_record")
     suspend fun dumpAll(): List<LearningRecord>
 
+    /** 某个孩子的全部作答，按时间升序，供端侧聚合统计 */
+    @Query("SELECT * FROM learning_record WHERE user_id = :userId ORDER BY timestamp ASC")
+    suspend fun listByUser(userId: Long): List<LearningRecord>
+
     /** 当前孩子是否已经做过题：用于判断要不要先做摸底测评 */
     @Query("SELECT COUNT(*) FROM learning_record WHERE user_id = :userId")
     suspend fun countByUser(userId: Long): Int
