@@ -4,7 +4,7 @@
 > 用途：沙箱频繁重置，本文件用于在本地电脑继续开发与发布。
 > 仓库：https://github.com/BrownQin/xiaobu-loop
 > 当前分支：`trae/agent-8JamIe`
-> 当前提交：`075ec58`（已推送到 GitHub）
+> 当前提交：`87583bf`（含本文档；v0.19.2 代码提交为 `075ec58`，均已推送）
 > 已发布版本：`v0.19.1`（tag 在 `57701a5`）
 > 进行中版本：`v0.19.2` / versionCode 25（代码已改完，尚未编译、测试、打包、发布）
 
@@ -225,7 +225,7 @@ sha256sum android-app/app/build/outputs/apk/release/app-release.apk
 |---|---|
 | GitHub 仓库 | https://github.com/BrownQin/xiaobu-loop |
 | 工作分支 | `trae/agent-8JamIe` |
-| 最新提交 | `075ec58` |
+| 最新提交 | `87583bf`（代码 `075ec58`） |
 | 已发布 tag | `v0.19.1`（`57701a5`） |
 | 飞书项目文件夹 | `Em56fTdn9ldDY4dwzi4c82mD6Wc` |
 | 飞书管理文档 | `UviHdb60Ho4Rz7xUBFAcjisi6Pg` |
