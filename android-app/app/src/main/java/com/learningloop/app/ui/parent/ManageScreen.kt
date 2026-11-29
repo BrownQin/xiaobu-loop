@@ -42,6 +42,7 @@ import com.learningloop.app.ui.theme.LearningColors
 @Composable
 fun ManageScreen(
     childName: String,
+    onOpenBrief: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     onOpenChildren: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
@@ -69,6 +70,7 @@ fun ManageScreen(
         ScreenHeader(title = "管理", subtitle = "当前孩子：$childName", onBack = onBack)
 
         ManageCard("查看") {
+            ManageItem("📝", "本周简报", "一屏看完本周，可复制发给家人", onOpenBrief)
             ManageItem("📈", "学习报告", "锚点矩阵、薄弱点、趋势与建议", onOpenReport)
             ManageItem("🗺", "重新测评", "12 道题重新定位当前年级水平", onRediagnose)
         }

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,6 +71,7 @@ private data class DensityRow(
 fun AnchorDensityScreen(
     stage: String,
     db: AppDatabase,
+    onFixCell: (anchorCode: String, level: String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -157,6 +159,11 @@ fun AnchorDensityScreen(
                     color = LearningColors.WrongRed.copy(alpha = 0.9f)
                 )
                 Text(
+                    "点红色格子可直接去补题。",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                )
+                Text(
                     "记忆=记住；理解=懂为什么；应用=会解题。",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
@@ -190,7 +197,7 @@ fun AnchorDensityScreen(
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
                             )
                         }
-                        DensityRowView(row)
+                        DensityRowView(row, onFixCell)
                     }
                 }
             }
@@ -248,7 +255,10 @@ private fun DensityHeader() {
 }
 
 @Composable
-private fun DensityRowView(row: DensityRow) {
+private fun DensityRowView(
+    row: DensityRow,
+    onFixCell: (anchorCode: String, level: String) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -260,10 +270,14 @@ private fun DensityRowView(row: DensityRow) {
         )
         AnchorCatalog.levels.forEach { level ->
             val count = row.countOf(level)
+            val sparse = count < MIN_PER_CELL
             DensityCell(
                 text = "$count",
                 modifier = Modifier.weight(1f),
-                sparse = count < MIN_PER_CELL
+                sparse = sparse,
+                onClick = if (sparse) {
+                    { onFixCell(row.anchor.code, level) }
+                } else null
             )
         }
         Text(
@@ -277,7 +291,12 @@ private fun DensityRowView(row: DensityRow) {
 }
 
 @Composable
-private fun DensityCell(text: String, modifier: Modifier = Modifier, sparse: Boolean) {
+private fun DensityCell(
+    text: String,
+    modifier: Modifier = Modifier,
+    sparse: Boolean,
+    onClick: (() -> Unit)? = null
+) {
     val bg = if (sparse) LearningColors.WrongRed.copy(alpha = 0.14f)
              else LearningColors.CorrectGreen.copy(alpha = 0.12f)
     val fg = if (sparse) LearningColors.WrongRed
@@ -297,6 +316,7 @@ private fun DensityCell(text: String, modifier: Modifier = Modifier, sparse: Boo
                             else MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                     shape = RoundedCornerShape(6.dp)
                 )
+                .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
                 .padding(vertical = 6.dp),
             fontSize = 13.sp,
             fontWeight = if (sparse) FontWeight.Bold else FontWeight.Medium,

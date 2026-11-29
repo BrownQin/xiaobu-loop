@@ -74,6 +74,7 @@ import com.learningloop.app.engine.SignalAnalyzer
 import com.learningloop.app.engine.TelemetryReporter
 import com.learningloop.app.engine.TtsController
 import com.learningloop.app.engine.Verdict
+import com.learningloop.app.engine.WeeklyBrief
 import com.learningloop.app.engine.WrongQuestionLoop
 import com.learningloop.app.llm.LLMClient
 import com.learningloop.app.ui.child.ChildHomeScreen
@@ -88,6 +89,7 @@ import com.learningloop.app.ui.parent.ChildManageScreen
 import com.learningloop.app.ui.parent.ChildProfileEditScreen
 import com.learningloop.app.ui.parent.AdjustPointsScreen
 import com.learningloop.app.ui.parent.ManageScreen
+import com.learningloop.app.ui.parent.ParentBriefScreen
 import com.learningloop.app.ui.parent.ParentDashboardScreen
 import com.learningloop.app.ui.parent.ParentPinScreen
 import com.learningloop.app.ui.parent.PrivacyScreen
@@ -173,6 +175,7 @@ sealed class Screen {
     ) : Screen()
     data object Reward : Screen()
     data object ParentDashboard : Screen()
+    data object ParentBrief : Screen()
     data object Manage : Screen()
     data object AdjustPoints : Screen()
     data class ChildProfileEdit(val editingId: Long = 0L) : Screen()
@@ -180,7 +183,11 @@ sealed class Screen {
     data object RewardManage : Screen()
     data object ParentPin : Screen()
     data object ParentPinSet : Screen()
-    data object QuestionManage : Screen()
+    /** 带筛选条件的入口：从知识点覆盖的红格进入时，只显示该锚点 × 层级的题 */
+    data class QuestionManage(
+        val anchorCode: String? = null,
+        val level: String? = null
+    ) : Screen()
     data object Backup : Screen()
     data object VersionHistory : Screen()
     data object About : Screen()
@@ -433,6 +440,7 @@ class LearningViewModel : ViewModel() {
 
     fun openParent() = openParentArea(Screen.Manage)
     fun openReport() = openParentArea(Screen.ParentDashboard)
+    fun openParentBrief() = openParentArea(Screen.ParentBrief)
     fun openAdjustPoints() = openParentArea(Screen.AdjustPoints)
     fun openChildManage() = openParentArea(Screen.ChildManage)
     fun openRewardManage() = openParentArea(Screen.RewardManage)
@@ -820,7 +828,11 @@ class LearningViewModel : ViewModel() {
         return QuestionCsv.export(d.questionDao().listAll())
     }
 
-    fun openQuestionManage() = openParentArea(Screen.QuestionManage)
+    fun openQuestionManage() = openParentArea(Screen.QuestionManage())
+
+    /** 从知识点覆盖的红格进入：按锚点 + 层级筛选，新增题目时自动带上这两个字段 */
+    fun openQuestionManageFor(anchorCode: String, level: String) =
+        openParentArea(Screen.QuestionManage(anchorCode = anchorCode, level = level))
 
     // ---------- 数据备份 ----------
 
@@ -1056,7 +1068,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             is Screen.Quiz, is Screen.Result -> vm.exitQuiz()
             is Screen.ChildProfileEdit -> vm.openChildManage()
             is Screen.Manage -> vm.goHome()
-            is Screen.ParentDashboard, is Screen.AdjustPoints,
+            is Screen.ParentDashboard, is Screen.ParentBrief, is Screen.AdjustPoints,
             is Screen.ChildManage, is Screen.RewardManage,
             is Screen.QuestionManage, is Screen.Backup,
             is Screen.QuestionQuality, is Screen.AnchorDensity,
@@ -1151,6 +1163,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
 
         is Screen.Manage -> ManageScreen(
             childName = profile?.name ?: "小朋友",
+            onOpenBrief = { vm.openParentBrief() },
             onOpenReport = { vm.openReport() },
             onOpenChildren = { vm.openChildManage() },
             onOpenPoints = { vm.openAdjustPoints() },
@@ -1188,6 +1201,17 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             )
         }
 
+        is Screen.ParentBrief -> {
+            val db = vm.db()
+            if (db == null) LoadingState("正在整理本周简报…")
+            else ParentBriefComposable(
+                childName = profile?.name ?: "小朋友",
+                userId = activeId,
+                db = db,
+                onBack = { vm.openParent() }
+            )
+        }
+
         is Screen.VersionHistory -> VersionHistoryScreen(
             onBack = { vm.openParent() }
         )
@@ -1208,6 +1232,7 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             else AnchorDensityScreen(
                 stage = profile?.stage ?: Stage.PRIMARY_LOW,
                 db = db,
+                onFixCell = { anchorCode, level -> vm.openQuestionManageFor(anchorCode, level) },
                 onBack = { vm.openParent() }
             )
         }
@@ -1258,7 +1283,10 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             onCreate = {},
             onImport = { csvImportLauncher.launch(arrayOf("*/*")) },
             onExport = { csvExportLauncher.launch("题库-$stamp.csv") },
-            onBack = { vm.openParent() }
+            onBack = { vm.openParent() },
+            anchorFilter = s.anchorCode,
+            levelFilter = s.level,
+            onClearFilter = { vm.openQuestionManage() }
         )
 
         is Screen.Backup -> BackupScreen(
@@ -1356,6 +1384,25 @@ fun ScreenHeader(title: String, subtitle: String? = null, onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun ParentBriefComposable(
+    childName: String,
+    userId: Long,
+    db: AppDatabase,
+    onBack: () -> Unit
+) {
+    var brief by remember(userId) { mutableStateOf<WeeklyBrief?>(null) }
+
+    LaunchedEffect(userId) {
+        val analyzer = GrowthCurveAnalyzer(db.learningRecordDao(), db.knowledgeMasteryDao())
+        brief = analyzer.weeklyBrief(userId)
+    }
+
+    val value = brief
+    if (value == null) LoadingState("正在整理本周简报…")
+    else ParentBriefScreen(childName = childName, brief = value, onBack = onBack)
 }
 
 @Composable

@@ -126,6 +126,13 @@ class GrowthCurveAnalyzer(
             }
     }
 
+    /** 本周学习简报：本周做题量、正确率、坚持天数、与上周对比、最该补的知识点 */
+    suspend fun weeklyBrief(userId: Long = 1L, topN: Int = 3): WeeklyBrief =
+        WeeklyBriefCalculator.compute(
+            records = recordDao.listByUser(userId),
+            weakPoints = listWeakKnowledgePoints(userId, topN)
+        )
+
     /** 整体掌握度均值 */
     suspend fun overallMastery(userId: Long = 1L): Double {
         val all = kmDao.listAll(userId)

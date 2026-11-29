@@ -15,6 +15,16 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.20.0",
+            date = "2026-11-29",
+            highlights = listOf(
+                "新增「本周学习简报」：做题量、正确率、坚持天数与上周对比，一屏看完",
+                "简报可一键复制成文本，直接发给家人",
+                "知识点覆盖的红格可点击，直接进入该知识点该层级的补题列表",
+                "新增或编辑题目时可关联知识点与认知层级，补题后覆盖统计立即生效"
+            )
+        ),
+        VersionEntry(
             version = "0.19.4",
             date = "2026-11-29",
             highlights = listOf(
