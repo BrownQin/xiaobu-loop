@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,7 +55,6 @@ import com.learningloop.app.data.QuestionCsv
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.TelemetryStore
 import com.learningloop.app.data.ValidationSettings
-import com.learningloop.app.data.VoiceSettings
 import com.learningloop.app.data.entity.AnchorState
 import com.learningloop.app.data.entity.ChildProfile
 import com.learningloop.app.data.entity.LearningRecord
@@ -100,6 +98,7 @@ import com.learningloop.app.ui.parent.VersionHistoryScreen
 import com.learningloop.app.ui.parent.VoiceSettingsScreen
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.theme.LearningLoopTheme
+import com.learningloop.app.ui.tts.SharedTts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -923,19 +922,14 @@ class LearningViewModel : ViewModel() {
 // ==================== UI 根 ====================
 
 /**
- * 做题流程内共享的 TTS：active 为 true 时创建并记住一个引擎，
- * active 变 false（离开 Quiz / Result / Summary）时自动 shutdown。
- * 同步返回，避免首帧拿不到引擎、导致页面自建第二个实例。
+ * 做题流程使用的 TTS：直接复用进程级唯一引擎（[SharedTts]）。
+ * 不再按页面/流程新建与销毁，避免出现第二个连接后 stop() 打空。
  */
 @Composable
 private fun rememberQuizTts(active: Boolean): TtsController? {
     if (!active) return null
     val context = LocalContext.current
-    val controller = remember { TtsController(context, VoiceSettings(context)) }
-    DisposableEffect(Unit) {
-        onDispose { controller.shutdown() }
-    }
-    return controller
+    return SharedTts.of(context)
 }
 
 @Composable
@@ -969,6 +963,11 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
     val inQuizFlow = screen is Screen.Quiz ||
         screen is Screen.Result || screen is Screen.Summary
     val quizTts = rememberQuizTts(inQuizFlow)
+
+    // 离开做题流程立刻停掉朗读，避免声音带到家长页/首页
+    LaunchedEffect(inQuizFlow) {
+        if (!inQuizFlow) SharedTts.stop()
+    }
     val stamp = remember {
         java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.getDefault())
             .format(java.util.Date())

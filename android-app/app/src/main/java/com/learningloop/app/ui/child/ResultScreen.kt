@@ -24,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,12 @@ fun ResultScreen(
         KnowledgeBase.forAnchor(context, question.anchorCode)
     }
     val tts = ttsOverride ?: rememberTtsController()
+
+    // 进入/离开结果页都先停掉上一题的朗读，避免讲解声和题干声叠在一起
+    LaunchedEffect(question.id) { tts.stop() }
+    DisposableEffect(tts) {
+        onDispose { tts.stop() }
+    }
 
     val bgColor = when (verdict) {
         Verdict.CORRECT -> LearningColors.CorrectGreen.copy(alpha = 0.18f)

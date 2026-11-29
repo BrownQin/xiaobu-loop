@@ -22,6 +22,8 @@ import java.util.Locale
  */
 class TtsController(context: Context, private val settings: VoiceSettings) {
 
+    private val appContext: Context = context.applicationContext
+
     enum class State {
         /** 引擎尚未初始化完成 */
         INITIALIZING,
@@ -54,6 +56,12 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
     private var currentUtterance: String? = null
     private var utteranceStarted = false
 
+    /** 正在播报的 utterance；用于判断 stop() 之后声音是否真的停了 */
+    private var speakingUtterance: String? = null
+
+    /** 每次 stop / speak 自增，用于识别「延迟补停」是否已被新的播报取代 */
+    private var stopToken = 0
+
     /** 设备缺少中文语音 / 引擎不可用 / 播报没开始时的回调 */
     var onIssue: ((Issue) -> Unit)? = null
 
@@ -61,7 +69,17 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
     var onUnavailable: (() -> Unit)? = null
 
     init {
-        engine = TextToSpeech(context.applicationContext) { status ->
+        createEngine()
+    }
+
+    /**
+     * 创建（或重建）引擎。
+     *
+     * 重建是 stop() 的兜底：个别第三方引擎对 stop() 无响应，
+     * 只有断开客户端连接（shutdown）才会真正静音。
+     */
+    private fun createEngine() {
+        engine = TextToSpeech(appContext) { status ->
             initialized = status == TextToSpeech.SUCCESS
             handler.post {
                 retryCount = 0
@@ -75,20 +93,46 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
         }
         engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
-                if (utteranceId == currentUtterance) utteranceStarted = true
+                if (utteranceId == currentUtterance) {
+                    utteranceStarted = true
+                    speakingUtterance = utteranceId
+                }
             }
 
-            override fun onDone(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) {
+                if (utteranceId == speakingUtterance) speakingUtterance = null
+            }
+
+            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                if (utteranceId == speakingUtterance) speakingUtterance = null
+            }
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                if (utteranceId == speakingUtterance) speakingUtterance = null
                 if (utteranceId == currentUtterance) report(Issue.SPEAK_FAILED)
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
+                if (utteranceId == speakingUtterance) speakingUtterance = null
                 if (utteranceId == currentUtterance) report(Issue.SPEAK_FAILED)
             }
         })
+    }
+
+    /** 硬复位：断掉当前连接并重建，用于 stop() 无效的设备 */
+    private fun hardReset() {
+        handler.removeCallbacksAndMessages(null)
+        runCatching { engine?.stop() }
+        runCatching { engine?.shutdown() }
+        engine = null
+        initialized = false
+        speakingUtterance = null
+        currentUtterance = null
+        utteranceStarted = false
+        state = State.INITIALIZING
+        retryCount = 0
+        createEngine()
     }
 
     fun state(): State = state
@@ -170,6 +214,8 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
      */
     fun speakWith(voiceOverride: String?, text: String): Boolean {
         if (text.isBlank()) return false
+        // 新播报开始：作废此前 stop() 排的延迟补停，避免刚开口就被补停掐掉
+        stopToken++
         if (!initialized || engine == null) {
             pendingText = text
             pendingVoice = voiceOverride
@@ -193,6 +239,7 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
         val utterance = "reading-${System.currentTimeMillis()}"
         currentUtterance = utterance
         utteranceStarted = false
+        speakingUtterance = utterance
         val result = e.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance)
         if (result != TextToSpeech.SUCCESS) {
             report(Issue.SPEAK_FAILED)
@@ -244,16 +291,36 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
      * 而且初始化期间攒下的 pendingText 在引擎就绪后还会被补播，造成「声音停留在上一题」。
      */
     fun stop() {
+        stopToken++
+        val token = stopToken
         pendingText = null
         pendingVoice = null
         currentUtterance = null
         utteranceStarted = false
-        engine?.stop()
+        val e = engine
+        if (e == null) {
+            speakingUtterance = null
+            return
+        }
+        val wasSpeaking = speakingUtterance
+        runCatching { e.stop() }
+        // 400ms 后确认：个别引擎对 stop() 无响应，只有断开连接才会静音（对应「杀进程才停」）；
+        // 若期间已发起新的播报（token 变化）则不处理。
+        handler.postDelayed({
+            if (stopToken != token) return@postDelayed
+            if (wasSpeaking != null && speakingUtterance == wasSpeaking) {
+                hardReset()
+            } else {
+                runCatching { e.stop() }
+            }
+        }, 400)
     }
 
     fun shutdown() {
+        stopToken++
         handler.removeCallbacksAndMessages(null)
         pendingText = null
+        speakingUtterance = null
         engine?.stop()
         engine?.shutdown()
         engine = null

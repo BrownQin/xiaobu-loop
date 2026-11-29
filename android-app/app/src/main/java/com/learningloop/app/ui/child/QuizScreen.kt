@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,11 @@ fun QuizScreen(
 
     // 读题：低龄孩子不识字，用系统 TTS 把题干和选项念出来
     val tts = ttsOverride ?: rememberTtsController()
+
+    // 离开本页（提交答案进结果页 / 退出做题）立刻停掉本题朗读，避免声音跟着切页残留
+    DisposableEffect(tts) {
+        onDispose { tts.stop() }
+    }
     val context = LocalContext.current
     var ttsHint by remember { mutableStateOf(false) }
     var ttsIssue by remember { mutableStateOf<TtsController.Issue?>(null) }
