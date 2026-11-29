@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,6 +56,7 @@ import com.learningloop.app.data.QuestionCsv
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.TelemetryStore
 import com.learningloop.app.data.ValidationSettings
+import com.learningloop.app.data.VoiceSettings
 import com.learningloop.app.data.entity.AnchorState
 import com.learningloop.app.data.entity.ChildProfile
 import com.learningloop.app.data.entity.LearningRecord
@@ -72,6 +74,7 @@ import com.learningloop.app.engine.LoopPlan
 import com.learningloop.app.engine.PointIncentiveEngine
 import com.learningloop.app.engine.SignalAnalyzer
 import com.learningloop.app.engine.TelemetryReporter
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.engine.Verdict
 import com.learningloop.app.engine.WrongQuestionLoop
 import com.learningloop.app.llm.LLMClient
@@ -919,6 +922,22 @@ class LearningViewModel : ViewModel() {
 
 // ==================== UI 根 ====================
 
+/**
+ * 做题流程内共享的 TTS：active 为 true 时创建并记住一个引擎，
+ * active 变 false（离开 Quiz / Result / Summary）时自动 shutdown。
+ * 同步返回，避免首帧拿不到引擎、导致页面自建第二个实例。
+ */
+@Composable
+private fun rememberQuizTts(active: Boolean): TtsController? {
+    if (!active) return null
+    val context = LocalContext.current
+    val controller = remember { TtsController(context, VoiceSettings(context)) }
+    DisposableEffect(Unit) {
+        onDispose { controller.shutdown() }
+    }
+    return controller
+}
+
 @Composable
 fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
     val screen by vm.screen.collectAsState()
@@ -943,6 +962,13 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // 整个做题流程（Quiz → Result → 下一题 Quiz）共用一个 TTS 引擎：
+    // 切题时 speak(QUEUE_FLUSH) 在同一引擎上才能真正打断上一题，
+    // 否则每个页面各建一个引擎，上一题的声音会残留到新题。
+    val inQuizFlow = screen is Screen.Quiz ||
+        screen is Screen.Result || screen is Screen.Summary
+    val quizTts = rememberQuizTts(inQuizFlow)
     val stamp = remember {
         java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.getDefault())
             .format(java.util.Date())
@@ -1082,7 +1108,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
                 total = quizQs.size,
                 stage = profile?.stage ?: Stage.PRIMARY_LOW,
                 onAnswer = { q, a, d, changes, switches -> vm.answer(q, a, d, changes, switches) },
-                onExit = { vm.exitQuiz() }
+                onExit = { vm.exitQuiz() },
+                ttsOverride = quizTts
             )
         }
 
@@ -1101,7 +1128,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
                     index = quizIndex,
                     total = quizQs.size,
                     onNext = { vm.nextQuestion() },
-                    onBack = { vm.exitQuiz() }
+                    onBack = { vm.exitQuiz() },
+                    ttsOverride = quizTts
                 )
             }
         }

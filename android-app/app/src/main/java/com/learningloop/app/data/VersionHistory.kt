@@ -15,6 +15,15 @@ object VersionHistory {
 
     val entries: List<VersionEntry> = listOf(
         VersionEntry(
+            version = "0.19.3",
+            date = "2026-11-29",
+            highlights = listOf(
+                "修复：切换题目后语音还停留在上一题，现在切题会立即打断上一题朗读",
+                "做题流程共用同一条朗读通道，新题朗读不再排队等旧语音播完",
+                "结果页「听辅导」也会先停掉上一条语音再播"
+            )
+        ),
+        VersionEntry(
             version = "0.19.2",
             date = "2026-11-28",
             highlights = listOf(

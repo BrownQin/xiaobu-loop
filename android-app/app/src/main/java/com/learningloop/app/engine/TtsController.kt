@@ -237,7 +237,17 @@ class TtsController(context: Context, private val settings: VoiceSettings) {
         if (initialized) configure(e, null)
     }
 
+    /**
+     * 立刻停止当前播报，并清掉排队 / 监控状态。
+     *
+     * 切题、离开页面时调用：仅靠 speak(QUEUE_FLUSH) 在部分引擎上不会立即中断，
+     * 而且初始化期间攒下的 pendingText 在引擎就绪后还会被补播，造成「声音停留在上一题」。
+     */
     fun stop() {
+        pendingText = null
+        pendingVoice = null
+        currentUtterance = null
+        utteranceStarted = false
         engine?.stop()
     }
 

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.learningloop.app.ScreenHeader
 import com.learningloop.app.data.KnowledgeBase
 import com.learningloop.app.data.entity.Question
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.engine.Verdict
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.tts.rememberTtsController
@@ -64,7 +65,9 @@ fun ResultScreen(
     index: Int = 0,
     total: Int = 1,
     onNext: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    /** 外部传入的 TTS（做题流程内与 Quiz 共用同一引擎）；为空时自建 */
+    ttsOverride: TtsController? = null
 ) {
     var visible by remember { mutableStateOf(false) }
 
@@ -81,7 +84,7 @@ fun ResultScreen(
     val coaching = remember(question.anchorCode) {
         KnowledgeBase.forAnchor(context, question.anchorCode)
     }
-    val tts = rememberTtsController()
+    val tts = ttsOverride ?: rememberTtsController()
 
     val bgColor = when (verdict) {
         Verdict.CORRECT -> LearningColors.CorrectGreen.copy(alpha = 0.18f)
@@ -236,7 +239,7 @@ fun ResultScreen(
                                 )
                             }
                             Button(
-                                onClick = { tts.speak(card.speechText()) },
+                                onClick = { tts.stop(); tts.speak(card.speechText()) },
                                 modifier = Modifier.height(44.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LearningColors.SecondaryLight

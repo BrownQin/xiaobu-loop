@@ -16,7 +16,13 @@ require(telemetryWebhook.isEmpty() || telemetryWebhook.startsWith("https://")) {
 // 可选 release 签名：把 keystore.properties 放在 android-app 根目录（已在 .gitignore 中）
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }
+    if (keystorePropsFile.exists()) {
+        // 按 UTF-8 读并去掉可能存在的 BOM：
+        // Windows PowerShell 的 Set-Content -Encoding UTF8 会写入 BOM，
+        // 而 Properties.load(InputStream) 按 ISO-8859-1 解析，会让首个键变成 "\uFEFFstoreFile"。
+        val text = keystorePropsFile.readText(Charsets.UTF_8).removePrefix("\uFEFF")
+        load(text.reader())
+    }
 }
 
 android {
@@ -27,8 +33,8 @@ android {
         applicationId = "com.learningloop.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 25
-        versionName = "0.19.2"
+        versionCode = 26
+        versionName = "0.19.3"
 
         // 匿名统计接收端点：不传则留空，App 完全不发送统计数据
         buildConfigField(

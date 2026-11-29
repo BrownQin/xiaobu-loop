@@ -67,7 +67,9 @@ fun QuizScreen(
     total: Int = questions.size,
     stage: String = Stage.PRIMARY_LOW,
     onAnswer: (Question, String, Long, Int, Int) -> Unit = { _, _, _, _, _ -> },
-    onExit: () -> Unit = {}
+    onExit: () -> Unit = {},
+    /** 外部传入的 TTS（做题流程内与 Result 共用同一引擎）；为空时自建 */
+    ttsOverride: TtsController? = null
 ) {
     var userAnswer by remember(startIndex) { mutableStateOf("") }
     var elapsedMs by remember(startIndex) { mutableStateOf(0L) }
@@ -80,7 +82,7 @@ fun QuizScreen(
     val current = questions.getOrNull(startIndex)
 
     // 读题：低龄孩子不识字，用系统 TTS 把题干和选项念出来
-    val tts = rememberTtsController()
+    val tts = ttsOverride ?: rememberTtsController()
     val context = LocalContext.current
     var ttsHint by remember { mutableStateOf(false) }
     var ttsIssue by remember { mutableStateOf<TtsController.Issue?>(null) }
@@ -110,11 +112,13 @@ fun QuizScreen(
             ttsHint = true
             return
         }
+        tts.stop()
         tts.speak(text)
     }
 
-    // 幼儿园学段进入新题自动朗读一遍
+    // 切题瞬间先打断上一题（含初始化期间排队的补播），幼儿园学段再自动朗读新题
     LaunchedEffect(current?.id, stage) {
+        tts.stop()
         if (stage == Stage.KG && current != null) {
             delay(500)
             speakQuestion(current)
