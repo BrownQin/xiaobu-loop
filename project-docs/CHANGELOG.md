@@ -54,6 +54,8 @@ MVP 阶段统一 `0.x.y`，正式发布后升级为 `1.0.0`。
 ### 验证
 - `:app:compileDebugKotlin` 通过。
 - 单测 21/21 通过。
+- Release APK 1,908,900 B，versionCode 26，签名沿用 `CN=Xiaobu`（SHA-256 `39be685a…f1b929`），可直接覆盖 0.19.2 安装。
+- APK SHA-256：`cd56db49b2e615ec5a9d8e79ba3063472e11a304647506c4b7b22d98e23d4f5d`。
 
 ---
 

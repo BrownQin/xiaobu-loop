@@ -17,8 +17,8 @@
 
 - **GitHub**：[BrownQin/xiaobu-loop](https://github.com/BrownQin/xiaobu-loop)
 - **Gitee**：[nmd568/xiaobu-loop](https://gitee.com/nmd568/xiaobu-loop)
-- **当前版本**：v0.19.2（versionCode 25）
-- **APK 下载**：[GitHub Release（公开下载）](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.2/app-release.apk) · [飞书文件](https://my.feishu.cn/file/LJNNbgLAAogH0qxZuY4cu98V6rd)
+- **当前版本**：v0.19.3（versionCode 26）
+- **APK 下载**：[GitHub Release（公开下载）](https://github.com/BrownQin/xiaobu-loop/releases/download/v0.19.3/app-release.apk) · [飞书文件](https://my.feishu.cn/file/LdHrbXhBqoN4YTxZBQYcK7Rb6Bg)
 
 外部下载建议优先使用 GitHub Release；飞书文件的访问范围取决于组织与分享权限。
 
