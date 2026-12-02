@@ -21,13 +21,13 @@ import org.robolectric.annotation.Config
 import java.util.Locale
 
 /**
- * ??????:????????,????
- *  - ??????????;
- *  - ??????????;
- *  - ??????????????
+ * 引擎行为快照：固定虚拟学生序列，逐轮输出
+ *  - 选中的锚点与认知层级；
+ *  - 冷却期过滤掉了多少题；
+ *  - 该锚点三层的状态与概率变化。
  *
- * ??????????????????,????????
- * ??:./gradlew :app:testDebugUnitTest --tests "com.learningloop.app.EngineSnapshotTest"
+ * 同一序列跑两遍必须得到完全相同的快照，验收「可复现」。
+ * 运行：./gradlew :app:testDebugUnitTest --tests "com.learningloop.app.EngineSnapshotTest"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -43,10 +43,10 @@ class EngineSnapshotTest {
         val first = runSequence()
         val second = runSequence()
 
-        assertEquals("????????????????", first, second)
+        assertEquals("同一虚拟学生序列必须产出相同快照", first, second)
         assertTrue(first.contains("round 1 anchor=$target level=MEMORY"))
         assertTrue(first.contains("round 2 anchor=$target level=MEMORY"))
-        assertTrue("? 2 ????????? 1 ???? 3 ??", first.contains("cooldownSkipped=3"))
+        assertTrue("第 2 轮应因冷却期跳过第 1 轮做过的 3 道题", first.contains("cooldownSkipped=3"))
         assertTrue(first.contains("round 3 anchor=$target level=UNDERSTANDING"))
         assertTrue(first.contains("round 4 anchor=$target level=APPLICATION"))
         assertTrue(first.contains("round 5 anchor=math-add-carry level=MEMORY"))
@@ -54,7 +54,7 @@ class EngineSnapshotTest {
         println(first)
     }
 
-    /** ????:? 1 ??? ? ? 2 ??????? ? ? 3/4 ????? ? ? 5 ????????? */
+    /** 固定序列：第 1 轮全错 → 第 2 轮同层重练全对 → 第 3/4 轮逐层全对 → 第 5 轮推进到下一个锚点 */
     private fun runSequence(): String = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
@@ -185,10 +185,10 @@ class EngineSnapshotTest {
                 n++
                 rows += Question(
                     subject = Question.SUBJECT_MATH,
-                    knowledgePoint = "??-$target",
+                    knowledgePoint = "快照-$target",
                     difficulty = 2,
                     type = Question.TYPE_CHOICE,
-                    content = "??? $n",
+                    content = "快照题 $n",
                     options = "{\"A\":\"1\",\"B\":\"2\",\"C\":\"3\"}",
                     answer = "A",
                     explanation = "",
@@ -199,17 +199,17 @@ class EngineSnapshotTest {
                 )
             }
         }
-        // ?????? 1 ??,??? 5 ???????????????
+        // 其他锚点各留 1 道题，保证第 5 轮推进到下一个锚点时仍有题可选
         AnchorCatalog.forStage(stage)
             .filter { it.code != target }
             .forEach { a ->
                 n++
                 rows += Question(
                     subject = Question.SUBJECT_MATH,
-                    knowledgePoint = "??-${a.code}",
+                    knowledgePoint = "快照-${a.code}",
                     difficulty = 2,
                     type = Question.TYPE_CHOICE,
-                    content = "??? $n",
+                    content = "快照题 $n",
                     options = "{\"A\":\"1\",\"B\":\"2\",\"C\":\"3\"}",
                     answer = "A",
                     explanation = "",

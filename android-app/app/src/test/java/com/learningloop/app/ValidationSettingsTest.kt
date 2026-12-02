@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** ??????????,??????? */
+/** 聚合验证回路默认关闭，必须显式加入。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class ValidationSettingsTest {

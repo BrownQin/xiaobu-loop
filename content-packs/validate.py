@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""??????? + ?????:python3 validate.py [--merge]"""
+"""题库内容包校验 + 合并。用法：python3 validate.py [--merge]"""
 import csv, sys, os, glob, collections
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HEADER = ["id","subject","knowledgePoint","difficulty","type","content","options","answer","explanation","tags","anchorCode","cognitiveLevel","variantType","enabled","stage"]
 
-# ?? -> (subject, stage)
+# 锚点 -> (subject, stage)
 ANCHORS = {}
 def add(codes, subj, stage):
     for c in codes: ANCHORS[c] = (subj, stage)
@@ -33,54 +33,54 @@ def main():
         with open(f, newline="", encoding="utf-8-sig") as fh:
             rows = list(csv.reader(fh))
         if not rows:
-            errors.append(f"{name}: ???"); continue
+            errors.append(f"{name}: 空文件"); continue
         if [c.strip() for c in rows[0]] != HEADER:
-            errors.append(f"{name}: ???? -> {rows[0]}"); continue
+            errors.append(f"{name}: 表头不符 -> {rows[0]}"); continue
         data = [r for r in rows[1:] if any(x.strip() for x in r)]
         for i, r in enumerate(data, start=2):
             tag = f"{name}:{i}"
             if len(r) != 15:
-                errors.append(f"{tag}: ?? {len(r)} != 15"); continue
+                errors.append(f"{tag}: 列数 {len(r)} != 15"); continue
             (_, subject, kp, diff, typ, content, options, answer, expl, tags, anchor, level, variant, enabled, stage) = [x.strip() for x in r]
             if anchor not in ANCHORS:
-                errors.append(f"{tag}: ???? {anchor}"); continue
+                errors.append(f"{tag}: 未知锚点 {anchor}"); continue
             exp_subj, exp_stage = ANCHORS[anchor]
-            if subject != exp_subj: errors.append(f"{tag}: subject {subject} ?? {exp_subj}")
-            if stage != exp_stage: errors.append(f"{tag}: stage {stage} ?? {exp_stage}")
-            if not diff.isdigit() or not (1 <= int(diff) <= 5): errors.append(f"{tag}: difficulty ?? {diff}")
-            if typ not in TYPES: errors.append(f"{tag}: type ?? {typ}")
-            if level not in LEVELS: errors.append(f"{tag}: level ?? {level}")
-            if variant not in VARIANTS: errors.append(f"{tag}: variant ?? {variant}")
+            if subject != exp_subj: errors.append(f"{tag}: subject {subject} 应为 {exp_subj}")
+            if stage != exp_stage: errors.append(f"{tag}: stage {stage} 应为 {exp_stage}")
+            if not diff.isdigit() or not (1 <= int(diff) <= 5): errors.append(f"{tag}: difficulty 非法 {diff}")
+            if typ not in TYPES: errors.append(f"{tag}: type 非法 {typ}")
+            if level not in LEVELS: errors.append(f"{tag}: level 非法 {level}")
+            if variant not in VARIANTS: errors.append(f"{tag}: variant 非法 {variant}")
             if typ == "choice":
-                if not options: errors.append(f"{tag}: ???? options")
+                if not options: errors.append(f"{tag}: 选择题缺 options")
                 elif answer.upper() not in [o.split(".")[0].strip().upper() for o in options.split("|")]:
-                    errors.append(f"{tag}: ?? {answer} ?????")
-            if not content: errors.append(f"{tag}: content ??")
-            if content in seen: errors.append(f"{tag}: ????(? {seen[content]})")
+                    errors.append(f"{tag}: 答案 {answer} 不在选项中")
+            if not content: errors.append(f"{tag}: content 为空")
+            if content in seen: errors.append(f"{tag}: 题干重复（与 {seen[content]}）")
             else: seen[content] = tag
-            if "," in answer or "," in answer:
+            if "，" in answer or "," in answer:
                 pass
             all_rows.append(r)
             per_anchor[anchor] += 1
 
-    print(f"??? {len(files)},?? {len(all_rows)}")
-    print("?????:")
+    print(f"文件数 {len(files)}，题目 {len(all_rows)}")
+    print("每锚点题数：")
     for a in sorted(per_anchor): print(f"  {a}: {per_anchor[a]}")
     missing = [a for a in ANCHORS if per_anchor[a] == 0]
-    if missing: print("????:", ", ".join(missing))
+    if missing: print("缺题锚点：", ", ".join(missing))
     low = [(a, per_anchor[a]) for a in ANCHORS if 0 < per_anchor[a] < 6]
-    if low: print("????:", low)
-    print(f"?? {len(errors)} ?")
+    if low: print("题量偏少：", low)
+    print(f"问题 {len(errors)} 条")
     for e in errors[:80]: print("  ", e)
     if errors:
-        print("?????,???"); return
+        print("校验未通过，未合并"); return
     if merge:
         out = os.path.join(BASE, "questions_v2.csv")
         with open(out, "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             w.writerow(HEADER)
             w.writerows(all_rows)
-        print("??? ->", out, len(all_rows), "?")
+        print("已合并 ->", out, len(all_rows), "题")
 
 if __name__ == "__main__":
     main()

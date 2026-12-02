@@ -6,7 +6,7 @@ import com.learningloop.app.engine.AggregatedMetricsEngine
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** ??????:????????,???????? */
+/** 聚合验证回路：统计口径必须稳定，且只产出统计值。 */
 class AggregatedMetricsTest {
 
     private val day = 24L * 60 * 60 * 1000
@@ -34,14 +34,14 @@ class AggregatedMetricsTest {
     fun computesCountsAndAccuracies() {
         val records = listOf(
             record(1, 0, correct = true, signal = AnchorState.SIGNAL_HESITANT),
-            // ??? 1 ????:??????,???????????
+            // 同一题 1 天后重做：仍在冷却期内，不计入「冷却期后首答」
             record(1, day, correct = true),
-            // ?????:???? + ??
+            // 换到理解层：锚点跃迁 + 秒答
             record(
                 2, 2 * day, correct = true,
                 level = "UNDERSTANDING", signal = AnchorState.SIGNAL_FAST_SUSPECT
             ),
-            // ??? 8 ????:?????,????,?????
+            // 同一题 8 天后重做：已过冷却期，计入首答，且犹豫答错
             record(2, 10 * day, correct = false, level = "UNDERSTANDING",
                 signal = AnchorState.SIGNAL_HESITANT),
             record(3, 11 * day, correct = true, level = "UNDERSTANDING")

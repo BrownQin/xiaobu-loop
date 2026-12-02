@@ -39,8 +39,8 @@ import com.learningloop.app.ui.theme.LearningColors
 import kotlinx.coroutines.delay
 
 /**
- * ??????????:????????????????????,
- * ?????????,???????????
+ * 家长端「朗读与声音」：把读题相关的检查与系统设置入口收拢到后台，
+ * 孩子答题页保持干净，只在失败时留一行提示。
  */
 @Composable
 fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
@@ -70,7 +70,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
         }
     }
 
-    // ??????????????,?????????
+    // 从系统设置返回后音量可能已变，页面停留时每秒刷新
     LaunchedEffect(Unit) {
         while (true) {
             volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
@@ -87,8 +87,8 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ScreenHeader(
-            title = "?????",
-            subtitle = "???????????????",
+            title = "朗读与声音",
+            subtitle = "孩子答题页的读题声音在这里检查",
             onBack = onBack
         )
 
@@ -101,15 +101,15 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("????", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                StatusRow("????", when (state) {
-                    TtsController.State.READY -> "??"
-                    TtsController.State.INITIALIZING -> "????."
-                    TtsController.State.NO_CHINESE_VOICE -> "???????"
-                    TtsController.State.UNAVAILABLE -> "?????????"
+                Text("当前状态", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                StatusRow("语音引擎", when (state) {
+                    TtsController.State.READY -> "正常"
+                    TtsController.State.INITIALIZING -> "正在检查…"
+                    TtsController.State.NO_CHINESE_VOICE -> "缺少中文语音包"
+                    TtsController.State.UNAVAILABLE -> "系统语音引擎不可用"
                 })
-                StatusRow("????", "$volume / $maxVolume" + if (volume == 0) "(???)" else "")
-                StatusRow("????", VoiceSettings.rateLabel(rate))
+                StatusRow("媒体音量", "$volume / $maxVolume" + if (volume == 0) "（已静音）" else "")
+                StatusRow("朗读语速", VoiceSettings.rateLabel(rate))
                 if (issue != null) {
                     Text(
                         issueText(issue!!),
@@ -120,12 +120,12 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                 Button(
                     onClick = {
                         issue = null
-                        tts.speak("????,??????????")
+                        tts.speak("宝宝你好，我们一起开始读题吧。")
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = LearningColors.PrimaryLight),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("????", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                ) { Text("试听一句", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
             }
         }
 
@@ -138,7 +138,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("????", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("朗读语速", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     VoiceSettings.RATES.forEach { option ->
                         val selected = kotlin.math.abs(option - rate) < 0.01f
@@ -147,7 +147,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                                 settings.rate = option
                                 rate = option
                                 tts.applyVoice()
-                                tts.speak("???????????")
+                                tts.speak("宝宝的朗读速度调好了。")
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
@@ -172,11 +172,11 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("???????????", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("还是没声音？按顺序检查", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "1. ???????(??????)?\n" +
-                        "2. ?????????????????????\n" +
-                        "3. ?????????,???????????",
+                    "1. 把媒体音量调大（不是通话音量）。\n" +
+                        "2. 系统「文字转语音」里确认已启用中文语音包。\n" +
+                        "3. 回来点「试听一句」，能听到就说明设置成功。",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                     lineHeight = 20.sp
@@ -189,7 +189,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("????????", fontSize = 14.sp) }
+                ) { Text("打开系统声音设置", fontSize = 14.sp) }
                 Button(
                     onClick = { openTtsSettings(context) },
                     modifier = Modifier.fillMaxWidth(),
@@ -198,7 +198,7 @@ fun VoiceSettingsScreen(onBack: () -> Unit = {}) {
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     shape = RoundedCornerShape(12.dp)
-                ) { Text("???????????", fontSize = 14.sp) }
+                ) { Text("打开系统文字转语音设置", fontSize = 14.sp) }
             }
         }
     }
@@ -213,9 +213,9 @@ private fun StatusRow(label: String, value: String) {
 }
 
 private fun issueText(issue: TtsController.Issue): String = when (issue) {
-    TtsController.Issue.ENGINE_UNAVAILABLE -> "??????????,???????????????"
-    TtsController.Issue.NO_CHINESE_VOICE -> "????????,????????????"
-    TtsController.Issue.SPEAK_FAILED -> "??????????????,????????????"
+    TtsController.Issue.ENGINE_UNAVAILABLE -> "系统语音引擎没有启动，请检查系统「文字转语音」设置。"
+    TtsController.Issue.NO_CHINESE_VOICE -> "没有找到中文语音，请安装或启用中文语音包。"
+    TtsController.Issue.SPEAK_FAILED -> "已发出朗读请求但没有开始播报，请检查媒体音量和语音包。"
 }
 
 private fun openSoundSettings(context: Context) {

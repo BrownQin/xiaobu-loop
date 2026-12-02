@@ -9,7 +9,7 @@ import org.junit.Test
 import java.util.Calendar
 import java.util.TimeZone
 
-/** ?????????????:???(???)???????????? */
+/** 本周简报的统计口径必须稳定：自然周（周一起）、只统计本周、对比上周。 */
 class WeeklyBriefTest {
 
     private val zone = TimeZone.getTimeZone("Asia/Shanghai")
@@ -34,13 +34,13 @@ class WeeklyBriefTest {
 
     @Test
     fun countsThisWeekAndComparesWithLastWeek() {
-        // 2026-11-27 ???,???? 2026-11-23
+        // 2026-11-27 是周五，本周一为 2026-11-23
         val now = at(2026, 11, 27)
         val records = listOf(
-            record(1, at(2026, 11, 16, 9), true),   // ???
-            record(2, at(2026, 11, 23, 9), false),  // ???
-            record(3, at(2026, 11, 23, 10), true),  // ???,???
-            record(4, at(2026, 11, 26, 9), true)    // ???
+            record(1, at(2026, 11, 16, 9), true),   // 上周一
+            record(2, at(2026, 11, 23, 9), false),  // 本周一
+            record(3, at(2026, 11, 23, 10), true),  // 本周一，同一天
+            record(4, at(2026, 11, 26, 9), true)    // 本周四
         )
 
         val brief = WeeklyBriefCalculator.compute(records, emptyList(), now, zone)
@@ -53,7 +53,7 @@ class WeeklyBriefTest {
         assertEquals(2, brief.activeDays)
         assertEquals(1, brief.prevQuestionCount)
         assertEquals(100, brief.prevAccuracyPercent)
-        assertTrue(WeeklyBriefCalculator.compareLine(brief).contains("+2 ?"))
+        assertTrue(WeeklyBriefCalculator.compareLine(brief).contains("+2 道"))
     }
 
     @Test
@@ -63,17 +63,17 @@ class WeeklyBriefTest {
         assertEquals(0, brief.questionCount)
         assertEquals(0, brief.accuracyPercent)
         assertEquals(0, brief.activeDays)
-        assertTrue(brief.suggestion.contains("???????"))
+        assertTrue(brief.suggestion.contains("还没有练习记录"))
 
-        val text = WeeklyBriefCalculator.toText("???", brief)
-        assertTrue(text.contains("??????"))
-        assertTrue(text.contains("????????"))
-        assertTrue(text.contains("?????:??"))
+        val text = WeeklyBriefCalculator.toText("小朋友", brief)
+        assertTrue(text.contains("本周学习简报"))
+        assertTrue(text.contains("上周没有练习记录"))
+        assertTrue(text.contains("薄弱知识点：暂无"))
     }
 
     @Test
     fun weakPointDrivesSuggestionAndDisplayName() {
-        val weak = listOf(WeakKpItem(kp = "math-20?????", mastery = 32, subject = "??"))
+        val weak = listOf(WeakKpItem(kp = "math-20以内进位加", mastery = 32, subject = "数学"))
         val brief = WeeklyBriefCalculator.compute(
             listOf(record(1, at(2026, 11, 24, 9), false)),
             weak,
@@ -81,8 +81,8 @@ class WeeklyBriefTest {
             zone
         )
 
-        assertTrue(brief.suggestion.contains("20?????"))
+        assertTrue(brief.suggestion.contains("20以内进位加"))
         assertTrue(brief.suggestion.contains("32%"))
-        assertTrue(WeeklyBriefCalculator.toText("???", brief).contains("20?????(32%)"))
+        assertTrue(WeeklyBriefCalculator.toText("小朋友", brief).contains("20以内进位加（32%）"))
     }
 }
