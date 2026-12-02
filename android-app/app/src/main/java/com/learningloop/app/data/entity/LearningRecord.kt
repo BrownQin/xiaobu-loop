@@ -54,5 +54,9 @@ data class LearningRecord(
 
     /** 填空题改答次数：反复改说明掌握不稳 */
     @ColumnInfo(name = "answer_changes")
-    val answerChanges: Int = 0
+    val answerChanges: Int = 0,
+
+    /** 选择题所选选项（A/B/C/D）；其他题型存原文。用于诊断「为什么错」 */
+    @ColumnInfo(name = "selected_option")
+    val selectedOption: String = ""
 )
