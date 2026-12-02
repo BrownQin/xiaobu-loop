@@ -1,1 +1,21 @@
-PLACEHOLDER_FULL_KB_JSON
+{
+  "version": 1,
+  "description": "小步题库配套知识库。按锚点组织：核心概念、辅导步骤、常见错误、家长陪练提示。App 在答错时读取对应条目，生成易理解的口头化辅导。",
+  "entries": [
+    {"anchorCode": "kg-count-10", "title": "10 以内数与量", "concept": "一个物品对应一个数，数到最后一个数，就是一共有几个。"},
+    {"anchorCode": "kg-add-sub-5", "title": "5 以内加减", "concept": "加法是「合起来」，减法是「去掉一些，还剩多少」。"},
+    {"anchorCode": "kg-add-10", "title": "合起来（加法意义）", "concept": "把两部分合在一起，求一共有多少，就用加法。"},
+    {"anchorCode": "kg-sub-10", "title": "剩下（减法意义）", "concept": "从一共里去掉一部分，求还剩多少，就用减法。"},
+    {"anchorCode": "kg-add-sub-10", "title": "10 以内加减计算", "concept": "10 以内的加减可以借助数的分与合：8 和 2 合起来是 10，10 可以分成 7 和 3。"},
+    {"anchorCode": "g1-money", "title": "认识人民币", "concept": "人民币按元、角、分来数，1 元 = 10 角，1 角 = 10 分。"},
+    {"anchorCode": "g2-money", "title": "元角分换算", "concept": "1 元 = 10 角，1 角 = 10 分，所以 1 元 = 100 分。"},
+    {"anchorCode": "g2-length-unit", "title": "厘米和米", "concept": "量短的东西用厘米，量长的东西用米，1 米 = 100 厘米。"},
+    {"anchorCode": "g1-clock", "title": "认识整时与半时", "concept": "钟面上短针是时针，长针是分针；分针指 12 是整时，指 6 是半时。"},
+    {"anchorCode": "g2-time-clock", "title": "认识几时几分", "concept": "分针走 1 小格是 1 分，走 1 大格是 5 分；1 时 = 60 分。"},
+    {"anchorCode": "g2-time-second", "title": "时分秒换算", "concept": "1 分 = 60 秒，1 时 = 60 分，所以 1 时 = 3600 秒。"},
+    {"anchorCode": "math-add-carry", "title": "100 以内进位加", "concept": "个位相加满十，要向十位进 1。"},
+    {"anchorCode": "math-sub-borrow", "title": "退位减法", "concept": "个位不够减，要向十位借 1，借来的 1 当作 10。"},
+    {"anchorCode": "math-mul-meaning", "title": "乘法的意义", "concept": "乘法是求几个相同加数的和，3 个 4 可以写成 3×4。"},
+    {"anchorCode": "g2-div-meaning", "title": "除法的意义", "concept": "把一些物体平均分，求每份几个或能分几份，就用除法。"}
+  ]
+}
