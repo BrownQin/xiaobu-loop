@@ -24,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +34,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.learningloop.app.ScreenHeader
+import com.learningloop.app.data.KnowledgeBase
 import com.learningloop.app.data.entity.Question
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.engine.Verdict
 import com.learningloop.app.ui.theme.LearningColors
+import com.learningloop.app.ui.tts.rememberTtsController
 import kotlinx.coroutines.delay
 
 /**
@@ -61,7 +66,9 @@ fun ResultScreen(
     index: Int = 0,
     total: Int = 1,
     onNext: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    /** 外部传入的 TTS（做题流程内与 Quiz 共用同一引擎）；为空时自建 */
+    ttsOverride: TtsController? = null
 ) {
     var visible by remember { mutableStateOf(false) }
 
@@ -72,6 +79,19 @@ fun ResultScreen(
 
     val isCorrect = verdict == Verdict.CORRECT
     val isOpen = question.type == Question.TYPE_WORD
+
+    // 做错时从题库配套知识库取一张「怎么讲」的知识卡
+    val context = LocalContext.current
+    val coaching = remember(question.anchorCode) {
+        KnowledgeBase.forAnchor(context, question.anchorCode)
+    }
+    val tts = ttsOverride ?: rememberTtsController()
+
+    // 进入/离开结果页都先停掉上一题的朗读，避免讲解声和题干声叠在一起
+    LaunchedEffect(question.id) { tts.stop() }
+    DisposableEffect(tts) {
+        onDispose { tts.stop() }
+    }
 
     val bgColor = when (verdict) {
         Verdict.CORRECT -> LearningColors.CorrectGreen.copy(alpha = 0.18f)
@@ -169,9 +189,70 @@ fun ResultScreen(
                         if (!exp.isNullOrBlank()) {
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "思路：$exp",
+                                text = "解析：$exp",
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
                             )
+                        }
+                    }
+                }
+
+                // 做错 / 思路接近时，给一张孩子能听懂的辅导卡
+                if (!isCorrect && coaching != null) {
+                    val card = coaching
+                    Spacer(Modifier.height(16.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
+                        colors = CardDefaults.cardColors(
+                            containerColor = LearningColors.SecondaryLight.copy(alpha = 0.16f)
+                        ),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                "跟着再想一遍",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            if (card.concept.isNotBlank()) {
+                                Text(
+                                    card.concept,
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                                )
+                            }
+                            card.steps.forEachIndexed { i, step ->
+                                Text(
+                                    "${i + 1}. $step",
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                                )
+                            }
+                            card.pitfalls.firstOrNull()?.let { pitfall ->
+                                Text(
+                                    "容易错的地方：$pitfall",
+                                    fontSize = 14.sp,
+                                    color = LearningColors.WrongRed.copy(alpha = 0.9f)
+                                )
+                            }
+                            if (card.parentTip.isNotBlank()) {
+                                Text(
+                                    "家长小提示：${card.parentTip}",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                                )
+                            }
+                            Button(
+                                onClick = { tts.stop(); tts.speak(card.speechText()) },
+                                modifier = Modifier.height(44.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = LearningColors.SecondaryLight
+                                ),
+                                shape = RoundedCornerShape(12.dp)
+                            ) { Text("🔊 读辅导", fontSize = 15.sp) }
                         }
                     }
                 }
