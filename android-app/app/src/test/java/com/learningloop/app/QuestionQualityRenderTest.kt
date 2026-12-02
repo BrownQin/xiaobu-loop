@@ -20,8 +20,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * 复现「点击题目质量异常退出」：用内存数据库把证据链跑通，
- * 覆盖 Room 聚合查询 + 页面组合渲染。
+ * ??????????????:????????????,
+ * ?? Room ???? + ???????
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -49,13 +49,13 @@ class QuestionQualityRenderTest {
             val id = database.questionDao().insert(
                 Question(
                     subject = Question.SUBJECT_MATH,
-                    knowledgePoint = "数学-10以内加减",
+                    knowledgePoint = "??-10????",
                     difficulty = 2,
                     type = Question.TYPE_CHOICE,
-                    content = "1 加 1 等于几？",
+                    content = "1 ? 1 ????",
                     options = "{\"A\":\"1\",\"B\":\"2\",\"C\":\"3\"}",
                     answer = "B",
-                    explanation = "1 加 1 等于 2。",
+                    explanation = "1 ? 1 ?? 2?",
                     anchorCode = "kg-add-10",
                     cognitiveLevel = Question.LEVEL_MEMORY,
                     variantType = Question.VARIANT_TEXT,
@@ -81,7 +81,7 @@ class QuestionQualityRenderTest {
         }
 
         compose.waitUntil(timeoutMillis = 5000) {
-            compose.onAllNodesWithText("偏简单").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("???").fetchSemanticsNodes().isNotEmpty()
         }
     }
 }

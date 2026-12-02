@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 匿名统计默认开启，并尊重家长在隐私政策页的调整。 */
+/** ????????,??????????????? */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class TelemetryConsentTest {
