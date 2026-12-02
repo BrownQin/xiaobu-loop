@@ -35,6 +35,10 @@ interface TelemetryEventDao {
     @Query("DELETE FROM telemetry_event")
     suspend fun clear()
 
+    /** 只清空某一类事件，用于单独关闭聚合验证回路 */
+    @Query("DELETE FROM telemetry_event WHERE event = :event")
+    suspend fun deleteByEvent(event: String)
+
     @Query("SELECT COUNT(*) FROM telemetry_event")
     suspend fun count(): Int
 }
