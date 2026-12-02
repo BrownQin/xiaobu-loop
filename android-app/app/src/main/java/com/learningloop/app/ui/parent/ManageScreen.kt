@@ -42,12 +42,15 @@ import com.learningloop.app.ui.theme.LearningColors
 @Composable
 fun ManageScreen(
     childName: String,
+    onOpenBrief: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     onOpenChildren: () -> Unit = {},
     onOpenPoints: () -> Unit = {},
     onOpenRewards: () -> Unit = {},
     onOpenQuestions: () -> Unit = {},
     onOpenQuality: () -> Unit = {},
+    onOpenDensity: () -> Unit = {},
+    onOpenVoice: () -> Unit = {},
     onRediagnose: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onExportLog: () -> Unit = {},
@@ -67,6 +70,7 @@ fun ManageScreen(
         ScreenHeader(title = "管理", subtitle = "当前孩子：$childName", onBack = onBack)
 
         ManageCard("查看") {
+            ManageItem("📝", "本周简报", "一屏看完本周，可复制发给家人", onOpenBrief)
             ManageItem("📈", "学习报告", "锚点矩阵、薄弱点、趋势与建议", onOpenReport)
             ManageItem("🗺", "重新测评", "12 道题重新定位当前年级水平", onRediagnose)
         }
@@ -80,11 +84,13 @@ fun ManageScreen(
         ManageCard("题库与数据") {
             ManageItem("📚", "题库管理", "查看、修正、导入导出题目", onOpenQuestions)
             ManageItem("📊", "题目质量", "用作答数据检查题目是否合适", onOpenQuality)
+            ManageItem("🗺️", "知识点覆盖", "看题库家底：每层有没有足够题目", onOpenDensity)
             ManageItem("💾", "数据备份", "换设备前导出，以免丢失", onOpenBackup)
             ManageItem("🧾", "导出诊断日志", "导出后发给开发者分析", onExportLog)
         }
 
         ManageCard("说明") {
+            ManageItem("🔊", "朗读与声音", "试听、检查中文语音包与媒体音量", onOpenVoice)
             ManageItem("🔒", "隐私政策", "采集什么、不采集什么、如何关闭", onOpenPrivacy)
             ManageItem("📋", "更新记录", "每个版本改了什么", onOpenVersions)
             ManageItem("ℹ️", "关于小步", "术语与设计原理", onOpenAbout)
