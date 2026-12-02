@@ -1,5 +1,6 @@
 package com.learningloop.app.ui.child
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.media.AudioManager
 import com.learningloop.app.ScreenHeader
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.entity.Question
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.tts.rememberTtsController
 import kotlinx.coroutines.delay
@@ -63,7 +68,9 @@ fun QuizScreen(
     total: Int = questions.size,
     stage: String = Stage.PRIMARY_LOW,
     onAnswer: (Question, String, Long, Int, Int) -> Unit = { _, _, _, _, _ -> },
-    onExit: () -> Unit = {}
+    onExit: () -> Unit = {},
+    /** 外部传入的 TTS（做题流程内与 Result 共用同一引擎）；为空时自建 */
+    ttsOverride: TtsController? = null
 ) {
     var userAnswer by remember(startIndex) { mutableStateOf("") }
     var elapsedMs by remember(startIndex) { mutableStateOf(0L) }
@@ -76,18 +83,48 @@ fun QuizScreen(
     val current = questions.getOrNull(startIndex)
 
     // 读题：低龄孩子不识字，用系统 TTS 把题干和选项念出来
-    val tts = rememberTtsController()
+    val tts = ttsOverride ?: rememberTtsController()
+
+    // 离开本页（提交答案进结果页 / 退出做题）立刻停掉本题朗读，避免声音跟着切页残留
+    DisposableEffect(tts) {
+        onDispose { tts.stop() }
+    }
+    val context = LocalContext.current
+    var ttsHint by remember { mutableStateOf(false) }
+    var ttsIssue by remember { mutableStateOf<TtsController.Issue?>(null) }
+    var volumeZero by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tts) {
+        tts.onIssue = { issue ->
+            ttsIssue = issue
+            ttsHint = true
+        }
+    }
+
+    fun mediaVolumeIsZero(): Boolean {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        return am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+    }
 
     fun speakQuestion(q: Question) {
         val options = if (q.type == Question.TYPE_CHOICE) {
             parseOptions(q.options).joinToString("，") { "${it.first}，${it.second}" }
         } else ""
         val text = q.content + if (options.isNotBlank()) "。选项：$options" else ""
+        ttsHint = false
+        ttsIssue = null
+        volumeZero = mediaVolumeIsZero()
+        if (volumeZero) {
+            ttsHint = true
+            return
+        }
+        tts.stop()
         tts.speak(text)
     }
 
-    // 幼儿园学段进入新题自动朗读一遍
+    // 切题瞬间先打断上一题（含初始化期间排队的补播），幼儿园学段再自动朗读新题
     LaunchedEffect(current?.id, stage) {
+        tts.stop()
         if (stage == Stage.KG && current != null) {
             delay(500)
             speakQuestion(current)
@@ -215,6 +252,39 @@ fun QuizScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = LearningColors.PrimaryLight),
                 shape = RoundedCornerShape(16.dp)
             ) { Text("提交答案", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+        }
+
+        // 设备缺少中文语音时，明确告诉家长原因和解决办法，而不是点了没反应
+        if (ttsHint) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = LearningColors.AccentStar.copy(alpha = 0.18f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        "朗读暂时没有声音？",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        when {
+                            volumeZero -> "请家长把媒体音量调大：管理 → 朗读与声音。"
+                            ttsIssue == TtsController.Issue.NO_CHINESE_VOICE ||
+                                ttsIssue == TtsController.Issue.ENGINE_UNAVAILABLE ->
+                                "这台设备缺少中文语音，请家长到「管理 → 朗读与声音」检查。"
+                            else -> "请家长到「管理 → 朗读与声音」检查音量或语音包。"
+                        },
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    )
+                }
+            }
         }
     }
 }
