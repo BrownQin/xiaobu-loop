@@ -2,6 +2,7 @@ package com.learningloop.app.ui.parent
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,8 +19,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -35,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.learningloop.app.ScreenHeader
+import com.learningloop.app.data.AnchorCatalog
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.QuestionCsv
 import com.learningloop.app.data.entity.Question
@@ -53,7 +58,10 @@ fun QuestionManageScreen(
     onCreate: () -> Unit,
     onImport: () -> Unit,
     onExport: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    anchorFilter: String? = null,
+    levelFilter: String? = null,
+    onClearFilter: (() -> Unit)? = null
 ) {
     var editing by remember { mutableStateOf<Question?>(null) }
     var creating by remember { mutableStateOf(false) }
@@ -63,6 +71,8 @@ fun QuestionManageScreen(
     if (creating || editing != null) {
         QuestionEditor(
             initial = editing,
+            presetAnchorCode = anchorFilter,
+            presetLevel = levelFilter,
             onSave = {
                 creating = false
                 editing = null
@@ -81,9 +91,11 @@ fun QuestionManageScreen(
         return
     }
 
-    val filtered = remember(questions, query, stageFilter) {
+    val filtered = remember(questions, query, stageFilter, anchorFilter, levelFilter) {
         questions.filter { q ->
             (stageFilter == null || q.stage == stageFilter) &&
+                (anchorFilter == null || q.anchorCode == anchorFilter) &&
+                (levelFilter == null || q.cognitiveLevel == levelFilter) &&
                 (query.isBlank() ||
                     q.content.contains(query, true) ||
                     q.knowledgePoint.contains(query, true))
@@ -98,6 +110,39 @@ fun QuestionManageScreen(
     ) {
         ScreenHeader(title = "题库管理", subtitle = "可修正错题、停用不合适的题、批量导入扩展", onBack = onBack)
         Spacer(Modifier.height(8.dp))
+
+        if (anchorFilter != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = LearningColors.PrimaryLight.copy(alpha = 0.12f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "补题：${AnchorCatalog.nameOf(anchorFilter)}",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${levelFilter?.let { AnchorCatalog.levelLabel(it) } ?: "全部层级"}层 · " +
+                                "当前 ${filtered.size} 道题",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                        )
+                    }
+                    TextButton(onClick = { onClearFilter?.invoke() }) {
+                        Text("查看全部", fontSize = 12.sp)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             TextButton(onClick = { creating = true }) { Text("＋ 新增", fontSize = 13.sp) }
@@ -136,6 +181,16 @@ fun QuestionManageScreen(
             Text(it, fontSize = 12.sp, color = LearningColors.CorrectGreen)
         }
         Spacer(Modifier.height(8.dp))
+
+        if (filtered.isEmpty()) {
+            Text(
+                if (anchorFilter != null) "这个格子还没有题，点上方「＋ 新增」补一道。"
+                else "没有匹配的题目。",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+            )
+            Spacer(Modifier.height(6.dp))
+        }
 
         LazyColumn(
             modifier = Modifier.weight(1f),
@@ -183,12 +238,21 @@ fun QuestionManageScreen(
 @Composable
 private fun QuestionEditor(
     initial: Question?,
+    presetAnchorCode: String? = null,
+    presetLevel: String? = null,
     onSave: (Question) -> Unit,
     onDelete: (Question) -> Unit,
     onCancel: () -> Unit
 ) {
     var subject by remember { mutableStateOf(initial?.subject ?: Question.SUBJECT_CHINESE) }
     var knowledgePoint by remember { mutableStateOf(initial?.knowledgePoint ?: "") }
+    var anchorCode by remember {
+        mutableStateOf(initial?.anchorCode?.takeIf { it.isNotBlank() } ?: presetAnchorCode ?: "")
+    }
+    var cognitiveLevel by remember {
+        mutableStateOf(initial?.cognitiveLevel ?: presetLevel ?: Question.LEVEL_MEMORY)
+    }
+    var anchorMenu by remember { mutableStateOf(false) }
     var difficulty by remember { mutableStateOf(initial?.difficulty ?: 3) }
     var type by remember { mutableStateOf(initial?.type ?: Question.TYPE_CHOICE) }
     var content by remember { mutableStateOf(initial?.content ?: "") }
@@ -250,6 +314,57 @@ private fun QuestionEditor(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(Modifier.height(8.dp))
+        Text("对应知识点（用于知识点覆盖与掌握度统计）", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Box {
+            OutlinedButton(
+                onClick = { anchorMenu = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    if (anchorCode.isBlank()) "未关联（不计入覆盖统计）"
+                    else "${AnchorCatalog.topicOf(anchorCode)?.name ?: "综合"} · " +
+                        AnchorCatalog.nameOf(anchorCode),
+                    fontSize = 13.sp
+                )
+            }
+            DropdownMenu(expanded = anchorMenu, onDismissRequest = { anchorMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text("未关联（不计入覆盖统计）", fontSize = 13.sp) },
+                    onClick = {
+                        anchorCode = ""
+                        anchorMenu = false
+                    }
+                )
+                AnchorCatalog.forStage(stage).forEach { anchor ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "${AnchorCatalog.topicOf(anchor.code)?.name ?: "综合"} · ${anchor.name}",
+                                fontSize = 13.sp
+                            )
+                        },
+                        onClick = {
+                            anchorCode = anchor.code
+                            anchorMenu = false
+                        }
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text("认知层级", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnchorCatalog.levels.forEach { level ->
+                FilterChip(
+                    selected = cognitiveLevel == level,
+                    onClick = { cognitiveLevel = level },
+                    label = { Text(AnchorCatalog.levelLabel(level)) }
+                )
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
         Text("题型", fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -351,8 +466,8 @@ private fun QuestionEditor(
                             enabled = enabled,
                             source = initial?.source ?: Question.SOURCE_CUSTOM,
                             updatedAt = System.currentTimeMillis(),
-                            anchorCode = initial?.anchorCode ?: "",
-                            cognitiveLevel = initial?.cognitiveLevel ?: Question.LEVEL_MEMORY,
+                            anchorCode = anchorCode,
+                            cognitiveLevel = cognitiveLevel,
                             variantType = initial?.variantType ?: "",
                             stage = stage
                         )
