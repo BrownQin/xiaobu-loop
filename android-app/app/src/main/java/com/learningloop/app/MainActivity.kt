@@ -54,12 +54,14 @@ import com.learningloop.app.data.QualitySettings
 import com.learningloop.app.data.QuestionCsv
 import com.learningloop.app.data.Stage
 import com.learningloop.app.data.TelemetryStore
+import com.learningloop.app.data.ValidationSettings
 import com.learningloop.app.data.entity.AnchorState
 import com.learningloop.app.data.entity.ChildProfile
 import com.learningloop.app.data.entity.LearningRecord
 import com.learningloop.app.data.entity.Question
 import com.learningloop.app.data.entity.RewardItem
 import com.learningloop.app.engine.AdaptiveAssessmentEngine
+import com.learningloop.app.engine.AggregatedMetricsEngine
 import com.learningloop.app.engine.AnchorBktEngine
 import com.learningloop.app.engine.AnchorLoopEngine
 import com.learningloop.app.engine.AnswerJudge
@@ -70,7 +72,9 @@ import com.learningloop.app.engine.LoopPlan
 import com.learningloop.app.engine.PointIncentiveEngine
 import com.learningloop.app.engine.SignalAnalyzer
 import com.learningloop.app.engine.TelemetryReporter
+import com.learningloop.app.engine.TtsController
 import com.learningloop.app.engine.Verdict
+import com.learningloop.app.engine.WeeklyBrief
 import com.learningloop.app.engine.WrongQuestionLoop
 import com.learningloop.app.llm.LLMClient
 import com.learningloop.app.ui.child.ChildHomeScreen
@@ -79,11 +83,13 @@ import com.learningloop.app.ui.child.QuizSummaryScreen
 import com.learningloop.app.ui.child.ResultScreen
 import com.learningloop.app.ui.child.RewardScreen
 import com.learningloop.app.ui.parent.AboutScreen
+import com.learningloop.app.ui.parent.AnchorDensityScreen
 import com.learningloop.app.ui.parent.BackupScreen
 import com.learningloop.app.ui.parent.ChildManageScreen
 import com.learningloop.app.ui.parent.ChildProfileEditScreen
 import com.learningloop.app.ui.parent.AdjustPointsScreen
 import com.learningloop.app.ui.parent.ManageScreen
+import com.learningloop.app.ui.parent.ParentBriefScreen
 import com.learningloop.app.ui.parent.ParentDashboardScreen
 import com.learningloop.app.ui.parent.ParentPinScreen
 import com.learningloop.app.ui.parent.PrivacyScreen
@@ -91,8 +97,10 @@ import com.learningloop.app.ui.parent.QuestionManageScreen
 import com.learningloop.app.ui.parent.QuestionQualityScreen
 import com.learningloop.app.ui.parent.RewardManageScreen
 import com.learningloop.app.ui.parent.VersionHistoryScreen
+import com.learningloop.app.ui.parent.VoiceSettingsScreen
 import com.learningloop.app.ui.theme.LearningColors
 import com.learningloop.app.ui.theme.LearningLoopTheme
+import com.learningloop.app.ui.tts.SharedTts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -167,6 +175,7 @@ sealed class Screen {
     ) : Screen()
     data object Reward : Screen()
     data object ParentDashboard : Screen()
+    data object ParentBrief : Screen()
     data object Manage : Screen()
     data object AdjustPoints : Screen()
     data class ChildProfileEdit(val editingId: Long = 0L) : Screen()
@@ -174,11 +183,17 @@ sealed class Screen {
     data object RewardManage : Screen()
     data object ParentPin : Screen()
     data object ParentPinSet : Screen()
-    data object QuestionManage : Screen()
+    /** 带筛选条件的入口：从知识点覆盖的红格进入时，只显示该锚点 × 层级的题 */
+    data class QuestionManage(
+        val anchorCode: String? = null,
+        val level: String? = null
+    ) : Screen()
     data object Backup : Screen()
     data object VersionHistory : Screen()
     data object About : Screen()
     data object QuestionQuality : Screen()
+    data object AnchorDensity : Screen()
+    data object VoiceSettings : Screen()
     data object Privacy : Screen()
 }
 
@@ -250,6 +265,10 @@ class LearningViewModel : ViewModel() {
     private val _telemetryEnabled = MutableStateFlow(true)
     val telemetryEnabled: StateFlow<Boolean> = _telemetryEnabled.asStateFlow()
 
+    /** 聚合验证回路开关：与匿名统计分离，默认关闭，需显式加入 */
+    private val _validationEnabled = MutableStateFlow(false)
+    val validationEnabled: StateFlow<Boolean> = _validationEnabled.asStateFlow()
+
     private val _wrongCount = MutableStateFlow(0)
     val wrongCount: StateFlow<Int> = _wrongCount.asStateFlow()
 
@@ -282,6 +301,7 @@ class LearningViewModel : ViewModel() {
         this.appContext = context
         _activeId.value = store.activeChildId
         _telemetryEnabled.value = context?.let { TelemetryStore.enabled(it) } ?: true
+        _validationEnabled.value = context?.let { ValidationSettings.enabled(it) } ?: false
 
         viewModelScope.launch {
             db.questionDao().observeAll().collect { _allQuestions.value = it }
@@ -385,6 +405,19 @@ class LearningViewModel : ViewModel() {
         }
     }
 
+    /** 聚合验证回路：默认关闭，家长显式加入后才在端侧计算并上传统计值 */
+    fun setValidationEnabled(enabled: Boolean) {
+        val ctx = appContext ?: return
+        ValidationSettings.setEnabled(ctx, enabled)
+        _validationEnabled.value = enabled
+        val d = dbInstance ?: return
+        if (!enabled) {
+            viewModelScope.launch {
+                withContext(Dispatchers.IO) { d.telemetryEventDao().deleteByEvent("validation_metrics") }
+            }
+        }
+    }
+
     // ---------- 导航 ----------
 
     fun goHome() {
@@ -407,6 +440,7 @@ class LearningViewModel : ViewModel() {
 
     fun openParent() = openParentArea(Screen.Manage)
     fun openReport() = openParentArea(Screen.ParentDashboard)
+    fun openParentBrief() = openParentArea(Screen.ParentBrief)
     fun openAdjustPoints() = openParentArea(Screen.AdjustPoints)
     fun openChildManage() = openParentArea(Screen.ChildManage)
     fun openRewardManage() = openParentArea(Screen.RewardManage)
@@ -591,7 +625,8 @@ class LearningViewModel : ViewModel() {
                     cognitiveLevel = question.cognitiveLevel,
                     signalQuality = signal,
                     optionSwitches = optionSwitches,
-                    answerChanges = answerChanges
+                    answerChanges = answerChanges,
+                    selectedOption = userAnswer
                 )
             )
 
@@ -684,9 +719,14 @@ class LearningViewModel : ViewModel() {
                 ladder = if (wasDiagnostic) ladder else null
             )
             quizMode = QuizMode.NORMAL
-            telemetry?.let { reporter ->
-                val event = if (wasDiagnostic) "diagnostic_done" else "quiz_done"
-                reporter.record(event, stage)
+            val ctx = appContext
+            if (ctx != null) {
+                val reporter = telemetry ?: TelemetryReporter(d, ctx).also { telemetry = it }
+                reporter.record(if (wasDiagnostic) "diagnostic_done" else "quiz_done", stage)
+                // 显式开启验证回路后，才在端侧压成统计值上传
+                if (ValidationSettings.enabled(ctx)) {
+                    reporter.recordValidation(AggregatedMetricsEngine.compute(d, uid), stage)
+                }
                 reporter.flush()
             }
         }
@@ -788,7 +828,11 @@ class LearningViewModel : ViewModel() {
         return QuestionCsv.export(d.questionDao().listAll())
     }
 
-    fun openQuestionManage() = openParentArea(Screen.QuestionManage)
+    fun openQuestionManage() = openParentArea(Screen.QuestionManage())
+
+    /** 从知识点覆盖的红格进入：按锚点 + 层级筛选，新增题目时自动带上这两个字段 */
+    fun openQuestionManageFor(anchorCode: String, level: String) =
+        openParentArea(Screen.QuestionManage(anchorCode = anchorCode, level = level))
 
     // ---------- 数据备份 ----------
 
@@ -817,6 +861,10 @@ class LearningViewModel : ViewModel() {
     fun openVersionHistory() = openParentArea(Screen.VersionHistory)
 
     fun openQuestionQuality() = openParentArea(Screen.QuestionQuality)
+
+    fun openAnchorDensity() = openParentArea(Screen.AnchorDensity)
+
+    fun openVoiceSettings() = openParentArea(Screen.VoiceSettings)
 
     /** 关于页面向所有用户，不经过家长密码 */
     fun openAbout() {
@@ -885,6 +933,17 @@ class LearningViewModel : ViewModel() {
 
 // ==================== UI 根 ====================
 
+/**
+ * 做题流程使用的 TTS：直接复用进程级唯一引擎（[SharedTts]）。
+ * 不再按页面/流程新建与销毁，避免出现第二个连接后 stop() 打空。
+ */
+@Composable
+private fun rememberQuizTts(active: Boolean): TtsController? {
+    if (!active) return null
+    val context = LocalContext.current
+    return SharedTts.of(context)
+}
+
 @Composable
 fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
     val screen by vm.screen.collectAsState()
@@ -905,9 +964,22 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
     val ladder by vm.ladder.collectAsState()
     val hasAnyRecord by vm.hasAnyRecord.collectAsState()
     val telemetryEnabled by vm.telemetryEnabled.collectAsState()
+    val validationEnabled by vm.validationEnabled.collectAsState()
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // 整个做题流程（Quiz → Result → 下一题 Quiz）共用一个 TTS 引擎：
+    // 切题时 speak(QUEUE_FLUSH) 在同一引擎上才能真正打断上一题，
+    // 否则每个页面各建一个引擎，上一题的声音会残留到新题。
+    val inQuizFlow = screen is Screen.Quiz ||
+        screen is Screen.Result || screen is Screen.Summary
+    val quizTts = rememberQuizTts(inQuizFlow)
+
+    // 离开做题流程立刻停掉朗读，避免声音带到家长页/首页
+    LaunchedEffect(inQuizFlow) {
+        if (!inQuizFlow) SharedTts.stop()
+    }
     val stamp = remember {
         java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.getDefault())
             .format(java.util.Date())
@@ -996,10 +1068,12 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             is Screen.Quiz, is Screen.Result -> vm.exitQuiz()
             is Screen.ChildProfileEdit -> vm.openChildManage()
             is Screen.Manage -> vm.goHome()
-            is Screen.ParentDashboard, is Screen.AdjustPoints,
+            is Screen.ParentDashboard, is Screen.ParentBrief, is Screen.AdjustPoints,
             is Screen.ChildManage, is Screen.RewardManage,
             is Screen.QuestionManage, is Screen.Backup,
-            is Screen.QuestionQuality, is Screen.VersionHistory -> vm.openParent()
+            is Screen.QuestionQuality, is Screen.AnchorDensity,
+            is Screen.VoiceSettings,
+            is Screen.VersionHistory -> vm.openParent()
             is Screen.About -> vm.goHome()
             is Screen.Privacy -> vm.closePrivacy()
             is Screen.Summary -> vm.goHome()
@@ -1045,7 +1119,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
                 total = quizQs.size,
                 stage = profile?.stage ?: Stage.PRIMARY_LOW,
                 onAnswer = { q, a, d, changes, switches -> vm.answer(q, a, d, changes, switches) },
-                onExit = { vm.exitQuiz() }
+                onExit = { vm.exitQuiz() },
+                ttsOverride = quizTts
             )
         }
 
@@ -1064,7 +1139,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
                     index = quizIndex,
                     total = quizQs.size,
                     onNext = { vm.nextQuestion() },
-                    onBack = { vm.exitQuiz() }
+                    onBack = { vm.exitQuiz() },
+                    ttsOverride = quizTts
                 )
             }
         }
@@ -1087,12 +1163,15 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
 
         is Screen.Manage -> ManageScreen(
             childName = profile?.name ?: "小朋友",
+            onOpenBrief = { vm.openParentBrief() },
             onOpenReport = { vm.openReport() },
             onOpenChildren = { vm.openChildManage() },
             onOpenPoints = { vm.openAdjustPoints() },
             onOpenRewards = { vm.openRewardManage() },
             onOpenQuestions = { vm.openQuestionManage() },
             onOpenQuality = { vm.openQuestionQuality() },
+            onOpenDensity = { vm.openAnchorDensity() },
+            onOpenVoice = { vm.openVoiceSettings() },
             onRediagnose = { vm.startDiagnostic() },
             onOpenBackup = { vm.openBackup() },
             onExportLog = { diagnosticsExportLauncher.launch(DiagnosticsExporter.fileName()) },
@@ -1122,6 +1201,17 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             )
         }
 
+        is Screen.ParentBrief -> {
+            val db = vm.db()
+            if (db == null) LoadingState("正在整理本周简报…")
+            else ParentBriefComposable(
+                childName = profile?.name ?: "小朋友",
+                userId = activeId,
+                db = db,
+                onBack = { vm.openParent() }
+            )
+        }
+
         is Screen.VersionHistory -> VersionHistoryScreen(
             onBack = { vm.openParent() }
         )
@@ -1136,6 +1226,21 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             )
         }
 
+        is Screen.AnchorDensity -> {
+            val db = vm.db()
+            if (db == null) LoadingState("正在统计题量…")
+            else AnchorDensityScreen(
+                stage = profile?.stage ?: Stage.PRIMARY_LOW,
+                db = db,
+                onFixCell = { anchorCode, level -> vm.openQuestionManageFor(anchorCode, level) },
+                onBack = { vm.openParent() }
+            )
+        }
+
+        is Screen.VoiceSettings -> VoiceSettingsScreen(
+            onBack = { vm.openParent() }
+        )
+
         is Screen.About -> AboutScreen(
             onBack = { vm.goHome() },
             onOpenPrivacy = { vm.openPrivacy(fromAbout = true) }
@@ -1144,6 +1249,8 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
         is Screen.Privacy -> PrivacyScreen(
             telemetryEnabled = telemetryEnabled,
             onToggleTelemetry = { vm.setTelemetryEnabled(it) },
+            validationEnabled = validationEnabled,
+            onToggleValidation = { vm.setValidationEnabled(it) },
             onBack = { vm.closePrivacy() }
         )
 
@@ -1176,7 +1283,10 @@ fun AppRoot(vm: LearningViewModel, pinStore: ParentPinStore) {
             onCreate = {},
             onImport = { csvImportLauncher.launch(arrayOf("*/*")) },
             onExport = { csvExportLauncher.launch("题库-$stamp.csv") },
-            onBack = { vm.openParent() }
+            onBack = { vm.openParent() },
+            anchorFilter = s.anchorCode,
+            levelFilter = s.level,
+            onClearFilter = { vm.openQuestionManage() }
         )
 
         is Screen.Backup -> BackupScreen(
@@ -1274,6 +1384,25 @@ fun ScreenHeader(title: String, subtitle: String? = null, onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun ParentBriefComposable(
+    childName: String,
+    userId: Long,
+    db: AppDatabase,
+    onBack: () -> Unit
+) {
+    var brief by remember(userId) { mutableStateOf<WeeklyBrief?>(null) }
+
+    LaunchedEffect(userId) {
+        val analyzer = GrowthCurveAnalyzer(db.learningRecordDao(), db.knowledgeMasteryDao())
+        brief = analyzer.weeklyBrief(userId)
+    }
+
+    val value = brief
+    if (value == null) LoadingState("正在整理本周简报…")
+    else ParentBriefScreen(childName = childName, brief = value, onBack = onBack)
 }
 
 @Composable
