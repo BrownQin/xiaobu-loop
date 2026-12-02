@@ -227,6 +227,13 @@ fun ChildHomeScreen(
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                         )
+                        if (plan.adaptiveNote.isNotBlank()) {
+                            Text(
+                                plan.adaptiveNote,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                            )
+                        }
                         Text(
                             "只有 ${plan.questions.size} 道题，做完就结束",
                             fontSize = 12.sp,
